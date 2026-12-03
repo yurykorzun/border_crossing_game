@@ -161,9 +161,11 @@ function Autoplay({ style }: { style: BotStyle }) {
 }
 
 /**
- * The title, one group: the name, the border post from the traveler screen, the premise,
- * then Begin and a quiet Settings. With a saved run Begin becomes Resume crossing, and
- * New crossing under it drops that run (startOver) and keeps endings and settings.
+ * The start menu over a full-screen generated background (public/art/menu.webp): the name and
+ * the premise over the sky, the buttons over a dark gradient at the foot of the screen. Begin,
+ * or with a saved run Resume crossing and under it New crossing, which drops that run
+ * (startOver) and keeps endings and settings. Then a quiet Settings, and under the buttons the
+ * slot the language row goes in (cmb.3).
  */
 export function Title({ saved, onStart, onResume, settings, onSettings }: {
   saved: boolean;
@@ -175,10 +177,12 @@ export function Title({ saved, onStart, onResume, settings, onSettings }: {
   const [open, setOpen] = useState(false);
   return (
     <main className="title-screen">
-      <div className="paper title-card">
+      <div className="menu-backdrop" aria-hidden="true">
+        <img className="menu-art" src={`${import.meta.env.BASE_URL}art/menu.webp`} alt="" width={720} height={1560} decoding="async" />
+      </div>
+      <div className="title-card">
         <p className="mono stamp-line">{t('ui.stamp')}</p>
         <h1>{t('ui.title')}</h1>
-        <div className="title-scene"><BorderPost /></div>
         <p className="title-premise">{t('ui.tagline')}</p>
       </div>
       <div className="controls">
@@ -192,6 +196,7 @@ export function Title({ saved, onStart, onResume, settings, onSettings }: {
         )}
         <button className="quiet title-settings" aria-haspopup="dialog" onClick={() => setOpen(true)}>{t('ui.settings')}</button>
       </div>
+      <div className="menu-language" />
       <Sheet open={open} onClose={() => setOpen(false)} title={t('ui.settings')}>
         <SettingsContent settings={settings} onChange={onSettings} />
       </Sheet>
