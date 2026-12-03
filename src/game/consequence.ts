@@ -3,7 +3,8 @@
 // src/ui/parts.tsx renders it and src/game/transcript.ts writes it down, so both
 // read the same parts.
 
-import { andList, has, own, t, tn } from '../i18n';
+import { andList, getLocale, has, own, t, tn } from '../i18n';
+import type { Locale } from '../i18n';
 import type { FileQuote, Option } from './engine';
 import type { GameEvent } from './play';
 import { caught, endingFor, factIds, factTier, fileClaim, fileContact, fileSaid, fileStayedDoc, knows, lineTier, travelOf } from './engine';
@@ -649,9 +650,12 @@ export function caughtLine(s: RunState, card: string): { key: string; vars: Reco
   return { key, vars: { said, desk: c.desk, fact: c.fact } };
 }
 
-/** A date on a carried file, as the line reads it: "9 March". */
+/** The Intl tag fileDate formats with: British English puts the day first ("9 March"), Russian reads «9 марта». */
+const DATE_TAG: Record<Locale, string> = { en: 'en-GB', ru: 'ru' };
+
+/** A date on a carried file, as the line reads it in the current locale: "9 March", «9 марта». */
 export const fileDate = (date: string): string =>
-  new Date(`${date}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  new Date(`${date}T12:00:00Z`).toLocaleDateString(DATE_TAG[getLocale()], { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 /**
  * How a file line gives a claim: in the words of the answer that made it (CarriedClaim.answer,
