@@ -655,29 +655,34 @@ test('the bag search scene has an open suitcase, and the supervisor comes in for
   expect(errors).toEqual([]);
 });
 
-// What you put on the counter is drawn over the picture, so a check can take it away (67a.19).
-test('your passport and medicine box lie on the counter until a check takes them, and the box is gone once confiscated', async ({ page }) => {
+// A check takes your passport or box off the counter (67a.19). The picture paints them, so the
+// scene switches to an edit of the same picture without them: every checkpoint, card or wait,
+// with and without the medicine.
+test('a check takes your passport or box off the counter picture, and customs stays without the box once it is confiscated', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.goto('./');
   const wait: Screen = { kind: 'wait', check: 'medicineLab', beats: [0, 1], shown: 2, resolved: { result: 'clear' }, asked: false };
-  const passport = page.locator('main.run .scene [data-scene="passport"] [data-name="your passport"]');
-  const box = page.locator('main.run .scene [data-scene="customs"] [data-name="medicine box"]');
-
-  await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'encounter', id: 'p_purpose' }, checkpoint: 0, slot: 1 });
-  await expect(passport).toBeVisible();
-  await openAt(page, { ...lenaRun(), reaction: null, screen: wait, checkpoint: 0, slot: 1 });
-  await expect(page.locator('main.run .scene [data-scene="passport"]')).toBeVisible();
-  await expect(passport).toHaveCount(0);
-
-  await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'encounter', id: 'c_medicine' }, checkpoint: 1, slot: 1 });
-  await expect(box).toBeVisible();
-  await openAt(page, { ...lenaRun(), reaction: null, screen: wait, checkpoint: 1, slot: 1 });
-  await expect(page.locator('main.run .scene [data-scene="customs"]')).toBeVisible();
-  await expect(box).toHaveCount(0);
-  await openAt(page, { ...lenaRun(), medicine: false, reaction: null, screen: { kind: 'encounter', id: 'c_medicine' }, checkpoint: 1, slot: 1 });
-  await expect(page.locator('main.run .scene [data-scene="customs"]')).toBeVisible();
-  await expect(box).toHaveCount(0);
+  const card = (id: string): Screen => ({ kind: 'encounter', id });
+  const cases = [
+    { checkpoint: 0, name: 'passport', screen: card('p_purpose'), medicine: true, art: 'booth' },
+    { checkpoint: 0, name: 'passport', screen: wait, medicine: true, art: 'boothaway' },
+    { checkpoint: 0, name: 'passport', screen: card('p_purpose'), medicine: false, art: 'booth' },
+    { checkpoint: 1, name: 'customs', screen: card('c_medicine'), medicine: true, art: 'customs' },
+    { checkpoint: 1, name: 'customs', screen: wait, medicine: true, art: 'customsaway' },
+    { checkpoint: 1, name: 'customs', screen: card('c_medicine'), medicine: false, art: 'customsaway' },
+    { checkpoint: 1, name: 'customs', screen: wait, medicine: false, art: 'customsaway' },
+    { checkpoint: 2, name: 'interview', screen: card('i_family'), medicine: true, art: 'interview' },
+    { checkpoint: 2, name: 'interview', screen: wait, medicine: true, art: 'interview' },
+  ] as const;
+  for (const c of cases) {
+    const where = `${c.name}, ${c.screen.kind}, medicine ${c.medicine}`;
+    await openAt(page, { ...lenaRun(), medicine: c.medicine, reaction: null, screen: c.screen, checkpoint: c.checkpoint, slot: 1 });
+    const scene = page.locator(`main.run .scene [role="img"][data-scene="${c.name}"]`);
+    await expect(scene, where).toHaveAttribute('aria-label', t(`scene.${c.name}`));
+    await expect(scene.locator('img'), where).toHaveAttribute('src', new RegExp(`/art/${c.art}\\.webp$`));
+    await expect.poll(() => scene.locator('img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), where).toBe(true);
+  }
   expect(errors).toEqual([]);
 });
 

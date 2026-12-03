@@ -1,5 +1,5 @@
 {
-  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json).",
+  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants.",
   "style": "Pixel art game scene, low resolution, chunky visible pixels, limited palette of muted green-greys, cream and one warm amber light, quiet uneasy mood, painterly shading, fictional country. Absolutely no text, letters, numbers, signs, logos or flags anywhere.",
   "webp": { "quality": 80, "tallWidth": 720, "wideWidth": 1080 },
   "scenes": {
@@ -34,10 +34,24 @@
       "width": 768, "height": 848, "seed": 3,
       "out": { "width": 720, "height": 795 }
     },
+    "boothaway": {
+      "model": "qwen-edit",
+      "source": "booth",
+      "prompt": "Remove only the dark book lying on the counter in front of the officer, so that spot of the counter is empty and bare. Keep everything else exactly the same: the same officer, glass, lamp, papers, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
+      "out": { "width": 720, "height": 795 }
+    },
     "customs": {
       "model": "flux3",
       "prompt": "View from the traveler's side of a customs inspection counter at night: a small cardboard medicine box and an open bag on a scratched steel table under an amber lamp, a customs officer in a grey-green uniform walking away toward a back door in the dim hall.",
       "width": 768, "height": 848, "seed": 4,
+      "out": { "width": 720, "height": 795 }
+    },
+    "customsaway": {
+      "model": "qwen-edit",
+      "source": "customs",
+      "prompt": "Remove only the small cardboard box on the table, so the table next to the brown bag is empty and bare. Keep everything else exactly the same: the same man walking away, door, lamp, brown bag, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
       "out": { "width": 720, "height": 795 }
     },
     "interview": {

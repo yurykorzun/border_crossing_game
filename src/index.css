@@ -721,10 +721,6 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .booth-light { fill: var(--light-red); }
 .booth-light.go { fill: var(--light-green); }
 .art-officer { fill: var(--officer); }
-.art-passport { fill: var(--passport); }
-.art-emblem { fill: var(--amber-dark); }
-.art-box { fill: var(--paper); }
-.art-box-band { fill: #5f8a6a; }
 .art-bag-open { fill: var(--amber-paper); }
 .art-bag-lining { fill: #2a2420; }
 .art-paper { fill: var(--paper); }

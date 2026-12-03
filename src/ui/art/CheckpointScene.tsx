@@ -1,8 +1,10 @@
 // The run's counter view, one generated picture per checkpoint (SceneImage): the clerk
-// behind the glass, the customs table with your box and bag, the interview room. What
-// changes after you act is drawn over the picture as an SVG layer on an 80x88 grid (the
-// picture's shape, 9 px a cell): your passport or medicine box lies on the counter until a
-// check takes it away, a document you handed over lies on the officer's side,
+// behind the glass, the customs table with your box and bag, the interview room. During a
+// check the booth and customs pictures switch to an edit of the same picture with your
+// passport or your box taken off the counter, and customs keeps that one once the box is
+// confiscated, because a layer cannot erase what the picture paints. What else changes
+// after you act is drawn over the picture as an SVG layer on an 80x88 grid (the picture's
+// shape, 9 px a cell): a document you handed over lies on the officer's side,
 // a sheet and a moving pen while a fact goes on file, the supervisor comes in with your
 // file for a secondary inspection, and a bag search opens the suitcase.
 
@@ -24,24 +26,6 @@ export interface SceneState {
   /** A secondary inspection is open, and which kind; null otherwise. */
   inspection: InspectionKind | null;
 }
-
-// Your passport lying on the counter: red cover, amber emblem.
-const PASSPORT = [
-  'rrrrrrr',
-  'rrryrrr',
-  'rryyyrr',
-  'rrrrrrr',
-  'rryyyrr',
-];
-
-// The medicine box: a pale carton with a green band.
-const BOX = [
-  'wwwwwww',
-  'wgggggw',
-  'wwwwwww',
-  'wwwwwww',
-  'wwwwwww',
-];
 
 // A folded sheet of paper with lines of writing: the document you handed over.
 const DOCUMENT = [
@@ -120,14 +104,21 @@ function HandedOver({ x, y }: { x: number; y: number }) {
 
 type Spot = readonly [number, number];
 
-/** Where each layer goes on each picture, in grid cells from its top left. */
-// `yours` is what lies on the counter until a check takes it away: the passport at the booth,
-// the medicine box at customs (also gone once it is confiscated). The interview has neither.
-const SPOTS: Record<Checkpoint, { art: ArtName; focus: readonly [number, number]; doc: Spot; writing: Spot; supervisor: Spot; suitcase: Spot; yours?: Spot }> = {
-  passport: { art: 'booth', focus: [50, 42], doc: [34, 55], writing: [22, 55], supervisor: [69, 30], suitcase: [3, 49], yours: [46, 52] },
-  customs: { art: 'customs', focus: [50, 75], doc: [19, 70], writing: [8, 66], supervisor: [40, 33], suitcase: [3, 58], yours: [26, 64] },
+/** Where each layer goes on each picture, in grid cells from its top left. `taken` is the
+ * picture with your passport or box gone, an edit of `art` at the same size so the spots hold. */
+const SPOTS: Record<Checkpoint, { art: ArtName; taken?: ArtName; focus: readonly [number, number]; doc: Spot; writing: Spot; supervisor: Spot; suitcase: Spot }> = {
+  passport: { art: 'booth', taken: 'boothaway', focus: [50, 42], doc: [34, 55], writing: [22, 55], supervisor: [69, 30], suitcase: [3, 49] },
+  customs: { art: 'customs', taken: 'customsaway', focus: [50, 75], doc: [19, 70], writing: [8, 66], supervisor: [40, 33], suitcase: [3, 58] },
   interview: { art: 'interview', focus: [50, 50], doc: [18, 60], writing: [49, 56], supervisor: [65, 27], suitcase: [56, 50] },
 };
+
+/** The counter without your passport or box while a check has it, and at customs also once
+ * the box is confiscated. */
+function counterArt(checkpoint: Checkpoint, s: SceneState): ArtName {
+  const at = SPOTS[checkpoint];
+  const gone = s.away || (checkpoint === 'customs' && !s.medicine);
+  return gone && at.taken ? at.taken : at.art;
+}
 
 /**
  * Fills the run's scene box. The box is 200 px tall on a phone and wider than the picture,
@@ -136,17 +127,7 @@ const SPOTS: Record<Checkpoint, { art: ArtName; focus: readonly [number, number]
 export function CheckpointScene({ checkpoint, state: s }: { checkpoint: Checkpoint; state: SceneState }) {
   const at = SPOTS[checkpoint];
   return (
-    <SceneImage art={at.art} label={t(`scene.${checkpoint}`)} scene={checkpoint} className="checkpoint-art" focus={at.focus} layer={[80, 88]}>
-      {checkpoint === 'passport' && at.yours && !s.away && (
-        <g data-name="your passport">
-          <Pixels rows={PASSPORT} palette={{ r: 'art-passport', y: 'art-emblem' }} x={at.yours[0]} y={at.yours[1]} />
-        </g>
-      )}
-      {checkpoint === 'customs' && at.yours && !s.away && s.medicine && (
-        <g data-name="medicine box">
-          <Pixels rows={BOX} palette={{ w: 'art-box', g: 'art-box-band' }} x={at.yours[0]} y={at.yours[1]} />
-        </g>
-      )}
+    <SceneImage art={counterArt(checkpoint, s)} label={t(`scene.${checkpoint}`)} scene={checkpoint} className="checkpoint-art" focus={at.focus} layer={[80, 88]}>
       {s.inspection && <Supervisor x={at.supervisor[0]} y={at.supervisor[1]} />}
       {s.inspection === 'search' && <OpenSuitcase x={at.suitcase[0]} y={at.suitcase[1]} />}
       {s.writing && <Writing x={at.writing[0]} y={at.writing[1]} />}
