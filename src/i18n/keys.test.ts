@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { en } from './en';
 import { ru } from './ru';
+import { setLocale, t } from '.';
 import { ENCOUNTERS, INSPECTIONS, CHECKS } from '../game/content/encounters';
 import { BEAT_COUNT, BULLETINS, CHARACTERS, CONTACTS, DESTINATIONS, DESTINATION_IDS, EVIDENCE, EVIDENCE_IDS, OFFICERS } from '../game/content/world';
 import { QUEUES } from '../game/content/queues';
@@ -148,5 +149,76 @@ describe('English text', () => {
 
   it('uses no em dashes', () => {
     expect(Object.entries(en).filter(([, v]) => v.includes('—'))).toEqual([]);
+  });
+});
+
+/** A plural key's base (`ui.hours` for `ui.hours#few`), or the key itself. */
+const baseOf = (k: string) => (k.includes('#') ? k.slice(0, k.indexOf('#')) : k);
+/** The vars a text fills, a Russian case form counted as its var: `{contact@dat}` is `contact`. */
+const varsOf = (s: string) => [...new Set([...s.matchAll(/\{(\w+)(?:@\w+)?\}/g)].map((m) => m[1]))].sort().join();
+/**
+ * The Russian case forms (docs/i18n/glossary-ru.md) and the keys each var that takes
+ * one can hold, so a form used in a sentence exists for every id it can be filled with.
+ */
+const CASES = ['gen', 'dat', 'acc', 'loc'];
+const CASED_VARS: Record<string, RegExp> = { contact: /^contact\.[^.]+$/, desk: /^checkpoint\.[^.]+$/ };
+
+// Russian is complete, not a fallback (border_crossing_game-cmb.2): the same keys as
+// English, the same {vars}, and the three Russian counts wherever English counts.
+describe('Russian text', () => {
+  afterEach(() => setLocale('en'));
+
+  it('has every English key', () => {
+    const missing = Object.keys(en).filter((k) => (k.includes('#') ? !(`${baseOf(k)}#other` in ru) : !(k in ru)));
+    expect(missing).toEqual([]);
+  });
+
+  it('has no key English lacks, apart from case forms', () => {
+    const extra = Object.keys(ru).filter((k) => {
+      if (k.includes('@')) {
+        const [key, form] = k.split('@');
+        return !(key in en) || !CASES.includes(form);
+      }
+      return k.includes('#') ? !(`${baseOf(k)}#other` in en) : !(k in en);
+    });
+    expect(extra).toEqual([]);
+  });
+
+  // English #one means the words change with the count, so Russian needs 1 час, 2 часа, 5 часов and 1,5 часа.
+  it('has every Russian plural form where English counts', () => {
+    const counted = [...new Set(Object.keys(en).filter((k) => k.endsWith('#one')).map(baseOf))];
+    const forms = counted.flatMap((b) => ['one', 'few', 'many', 'other'].map((c) => `${b}#${c}`));
+    expect(forms.filter((k) => !(k in ru))).toEqual([]);
+  });
+
+  it('fills the same vars as English', () => {
+    const differ = Object.keys(ru)
+      .filter((k) => !k.includes('@'))
+      .filter((k) => varsOf(ru[k]) !== varsOf(en[k] ?? en[`${baseOf(k)}#other`]));
+    expect(differ).toEqual([]);
+  });
+
+  it('has each case form it uses, for every id the var can hold', () => {
+    const missing: string[] = [];
+    for (const v of Object.values(ru))
+      for (const [, name, form] of v.matchAll(/\{(\w+)@(\w+)\}/g)) {
+        const family = CASED_VARS[name];
+        if (!family || !CASES.includes(form)) {
+          missing.push(`{${name}@${form}}`);
+          continue;
+        }
+        for (const k of Object.keys(en).filter((key) => family.test(key))) if (!(`${k}@${form}` in ru)) missing.push(`${k}@${form}`);
+      }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('reads a case form in Russian and the plain key in English', async () => {
+    expect(t('change.contact.name', { contact: 'cousin' })).toBe('You named your cousin Ilya.');
+    await setLocale('ru');
+    expect(t('change.contact.name', { contact: 'cousin' })).toBe('Вы назвали двоюродного брата Илью.');
+    expect(t('change.contact.number', { contact: 'mother', desk: 'customs' })).toBe('Номер мамы теперь есть на таможне.');
+    expect(t('ui.hours', { n: 21 })).toBe('21 час');
+    expect(t('ui.hours', { n: 3 })).toBe('3 часа');
+    expect(t('ui.hours', { n: 11 })).toBe('11 часов');
   });
 });

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { en } from '../src/i18n/en';
+import { ru } from '../src/i18n/ru';
 import { CHARACTERS, CHARACTER_IDS } from '../src/game/content/world';
 import { openReturning, pickArrival } from './returning';
 
@@ -59,11 +60,58 @@ test('portraits on the traveler cards and in My story, the queue scene, and no r
   expect(errors).toEqual([]);
 });
 
-test(`JS bundle stays within ${Math.round(JS_GZIP_BUDGET / 1024)} kB gzip`, () => {
+// The Russian text is a lazy chunk (src/i18n/index.ts), so it has its own budget and an
+// English player never pays for it (border_crossing_game-cmb.6).
+const RU_GZIP_BUDGET = 35 * 1024;
+
+test(`English JS within ${Math.round(JS_GZIP_BUDGET / 1024)} kB gzip, the Russian chunk within ${RU_GZIP_BUDGET / 1024} kB`, () => {
   // playwright.config.ts builds into dist/ before the run.
-  const dir = join(process.cwd(), 'dist', 'assets');
-  const js = readdirSync(dir).filter((f) => f.endsWith('.js'));
-  expect(js.length).toBeGreaterThan(0);
-  const total = js.reduce((sum, f) => sum + gzipSync(readFileSync(join(dir, f))).length, 0);
-  expect(total).toBeLessThanOrEqual(JS_GZIP_BUDGET);
+  const dist = join(process.cwd(), 'dist');
+  const gz = (f: string) => gzipSync(readFileSync(join(dist, 'assets', f))).length;
+  // What an English player loads: the scripts index.html names, and the chunks they preload.
+  const html = readFileSync(join(dist, 'index.html'), 'utf8');
+  const english = [...html.matchAll(/<(?:script|link)[^>]*\b(?:src|href)="[^"]*\/assets\/([^"/]+\.js)"/g)].map((m) => m[1]);
+  expect(english.length).toBeGreaterThan(0);
+  const js = readdirSync(join(dist, 'assets')).filter((f) => f.endsWith('.js'));
+  const ru = js.filter((f) => /^ru-[\w-]+\.js$/.test(f));
+  expect(ru).toHaveLength(1);
+  // Any other lazy chunk needs a budget of its own here.
+  expect(js.filter((f) => !english.includes(f) && !ru.includes(f))).toEqual([]);
+  expect(english.reduce((sum, f) => sum + gz(f), 0)).toBeLessThanOrEqual(JS_GZIP_BUDGET);
+  expect(gz(ru[0])).toBeLessThanOrEqual(RU_GZIP_BUDGET);
+});
+
+test('an English run never asks for the Russian text, and ?lang=ru opens in Russian', async ({ page, context }) => {
+  // Context requests include the service worker's precache, which must leave Russian out too.
+  const requests: string[] = [];
+  context.on('request', (r) => requests.push(r.url()));
+  await page.goto('./');
+  await expect(page.locator('.title-screen h1')).toHaveText(en['ui.title']);
+  await page.evaluate(async () => navigator.serviceWorker.ready);
+  await page.locator('.title-screen button.primary').click();
+  await expect(page.locator('main.begin-step .mission')).toBeVisible();
+  // The worker's precache shows here: it fetches font subsets the page never uses.
+  expect(requests.some((u) => u.includes('ibm-plex-sans-greek'))).toBe(true);
+  expect(requests.filter((u) => /\/assets\/ru-[\w-]+\.js$/.test(u))).toEqual([]);
+
+  // Asked for at load, Russian is the first screen: the chunk loads before anything renders,
+  // so the first title the page ever shows is already Russian.
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.addInitScript(() => {
+    const w = window as unknown as { firstTitle?: string };
+    new MutationObserver((_, obs) => {
+      const h1 = document.querySelector('.title-screen h1');
+      if (h1 && w.firstTitle === undefined) {
+        w.firstTitle = h1.textContent ?? '';
+        obs.disconnect();
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.goto('./?lang=ru');
+  await expect(page.locator('.title-screen h1')).toHaveText(ru['ui.title']);
+  expect(await page.evaluate(() => (window as unknown as { firstTitle?: string }).firstTitle)).toBe(ru['ui.title']);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  expect(requests.filter((u) => /\/assets\/ru-[\w-]+\.js$/.test(u)).length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });

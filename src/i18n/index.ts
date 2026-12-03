@@ -4,20 +4,39 @@
 // `#many`, `#other`): t(key, { n }) picks the form with Intl.PluralRules and falls
 // back to `#other`, because Russian has three forms where English has two.
 // Vars named `contact`, `contactMine`, `card`, `cardShort`, `cardThe`, `cardLabel`, `fact`, `claim`, `said`, `desk`, `deskAt`, `event` hold ids and are translated too.
+// Russian puts those words in a grammatical case: `{contact@dat}` reads the key's
+// `@dat` form (`contact.mother@dat`, «маме») and falls back to the key itself, so a
+// sentence can say «Попросить его позвонить маме» with the same var English uses.
 
 import { en } from './en';
-import { ru } from './ru';
 
 export type Locale = 'en' | 'ru';
-const LOCALES: Record<Locale, Record<string, string>> = { en, ru };
+/**
+ * The loaded tables. English is bundled. Russian is its own chunk, loaded by setLocale('ru'),
+ * because it is about 25 kB gzip that an English player never reads (border_crossing_game-cmb.6).
+ */
+const LOCALES: Partial<Record<Locale, Record<string, string>>> = { en };
 let locale: Locale = 'en';
+/** The last locale asked for, so a slow load that finishes after a newer choice does not switch. */
+let wanted: Locale = 'en';
 
-/** Switches the text, and `<html lang>` with it, so screen readers and hyphenation follow. */
-export const setLocale = (l: Locale) => {
+/**
+ * Switches the text, and `<html lang>` with it, so screen readers and hyphenation follow.
+ * A table that is not loaded yet is loaded first, and the switch happens only once it has,
+ * so t() never mixes the old locale with the new. A loaded table (English always) switches
+ * before this returns, without waiting for the promise.
+ */
+export async function setLocale(l: Locale): Promise<void> {
+  wanted = l;
+  if (!LOCALES[l]) {
+    // English is always loaded, so the table to load is Russian.
+    LOCALES[l] = await import('./ru').then((m) => m.ru);
+    if (wanted !== l) return;
+  }
   locale = l;
   scope = undefined;
   if (typeof document !== 'undefined') document.documentElement.lang = l;
-};
+}
 export const getLocale = () => locale;
 
 /**
@@ -132,7 +151,7 @@ function lookup(key: string, n: number | undefined): Found | undefined {
   const hit = byKey.get(id);
   if (hit) return hit;
   const told = story ? `${story}:${key}` : undefined;
-  const table = LOCALES[locale];
+  const table = LOCALES[locale] ?? en;
   let s: string | undefined = (told && (table[told] ?? en[told])) || (table[key] ?? en[key]);
   if (s === undefined) {
     // No count (a line saved before its key became plural) reads the #other form.
@@ -141,7 +160,7 @@ function lookup(key: string, n: number | undefined): Found | undefined {
     s = (told && form(told)) || form(key);
   }
   if (s === undefined) return undefined;
-  const f = { text: s, filled: /\{\w+\}/.test(s) };
+  const f = { text: s, filled: /\{\w+(?:@\w+)?\}/.test(s) };
   byKey.set(id, f);
   return f;
 }
@@ -154,10 +173,13 @@ export function t(key: string, vars: Record<string, string | number> = {}): stri
   const f = lookup(key, typeof vars.n === 'number' ? vars.n : undefined);
   if (f === undefined) throw new Error(`missing text: ${key}`);
   if (!f.filled) return f.text;
-  return f.text.replace(/\{(\w+)\}/g, (_, name: string) => {
+  return f.text.replace(/\{(\w+)(?:@(\w+))?\}/g, (whole: string, name: string, form: string | undefined) => {
     const v = vars[name];
-    if (v === undefined) return `{${name}}`;
+    if (v === undefined) return whole;
     const idKey = ID_VARS[name];
-    return idKey ? t(idKey(String(v))) : String(v);
+    if (!idKey) return String(v);
+    const key = idKey(String(v));
+    // A case form lives in the current locale's table only; English has none.
+    return (form && LOCALES[locale]?.[`${key}@${form}`]) || t(key);
   });
 }
