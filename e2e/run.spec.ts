@@ -655,6 +655,32 @@ test('the bag search scene has an open suitcase, and the supervisor comes in for
   expect(errors).toEqual([]);
 });
 
+// What you put on the counter is drawn over the picture, so a check can take it away (67a.19).
+test('your passport and medicine box lie on the counter until a check takes them, and the box is gone once confiscated', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('./');
+  const wait: Screen = { kind: 'wait', check: 'medicineLab', beats: [0, 1], shown: 2, resolved: { result: 'clear' }, asked: false };
+  const passport = page.locator('main.run .scene [data-scene="passport"] [data-name="your passport"]');
+  const box = page.locator('main.run .scene [data-scene="customs"] [data-name="medicine box"]');
+
+  await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'encounter', id: 'p_purpose' }, checkpoint: 0, slot: 1 });
+  await expect(passport).toBeVisible();
+  await openAt(page, { ...lenaRun(), reaction: null, screen: wait, checkpoint: 0, slot: 1 });
+  await expect(page.locator('main.run .scene [data-scene="passport"]')).toBeVisible();
+  await expect(passport).toHaveCount(0);
+
+  await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'encounter', id: 'c_medicine' }, checkpoint: 1, slot: 1 });
+  await expect(box).toBeVisible();
+  await openAt(page, { ...lenaRun(), reaction: null, screen: wait, checkpoint: 1, slot: 1 });
+  await expect(page.locator('main.run .scene [data-scene="customs"]')).toBeVisible();
+  await expect(box).toHaveCount(0);
+  await openAt(page, { ...lenaRun(), medicine: false, reaction: null, screen: { kind: 'encounter', id: 'c_medicine' }, checkpoint: 1, slot: 1 });
+  await expect(page.locator('main.run .scene [data-scene="customs"]')).toBeVisible();
+  await expect(box).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 // "Why now?" with the letter and the hospital note packed: one "Show a document" answer
 // opens both under the same question, each with its own cost line, and Back to answers
 // returns to the card. Both phone heights, so the way back is never below the screen.
