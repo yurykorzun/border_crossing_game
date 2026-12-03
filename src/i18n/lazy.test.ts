@@ -65,6 +65,14 @@ describe('the pseudo-locale', () => {
     expect(i18n.t('ui.progressCount', { step: 2, total: 5 })).toMatch(/^\[2 \/ 5 /);
   });
 
+  it('is allowed only in dev or a test-driven browser, never for a player on the build', async () => {
+    const { pseudoAllowed } = await fresh();
+    expect(pseudoAllowed(false, false)).toBe(false);
+    expect(pseudoAllowed(false, undefined)).toBe(false);
+    expect(pseudoAllowed(true, false)).toBe(true);
+    expect(pseudoAllowed(false, true)).toBe(true);
+  });
+
   it('turns off when a language is chosen', async () => {
     const i18n = await fresh();
     i18n.setPseudo();

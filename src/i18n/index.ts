@@ -62,6 +62,12 @@ export const getLocale = () => locale;
  * language turns it off.
  */
 let pseudo: Record<string, string> | undefined;
+/**
+ * Whether `?lang=pseudo` may turn it on: in the dev server, or in a browser driven by tests
+ * (navigator.webdriver, which Playwright sets). The e2e runs the production build, so the
+ * build alone cannot tell, and a player opening the deployed game never gets it.
+ */
+export const pseudoAllowed = (dev: boolean, webdriver: boolean | undefined) => dev || webdriver === true;
 export function setPseudo(): void {
   pseudo = pseudoTable(en);
   locale = 'en';
