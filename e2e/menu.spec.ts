@@ -59,8 +59,8 @@ async function checkLayout(page: Page, labels: string[], where: string) {
     expect(b.bottom, `"${labels[i]}" on screen on ${where}`).toBeLessThanOrEqual(m.h);
     if (i > 0) expect(Math.round(b.top - m.buttons[i - 1].bottom), `gap above "${labels[i]}" on ${where}`).toBe(8);
   }
-  // The old drawn border post is gone from the title.
-  await expect(page.locator('main.title-screen svg')).toHaveCount(0);
+  // The old drawn border post is gone from the title. The language flags (cmb.8) are the only SVG.
+  await expect(page.locator('main.title-screen svg:not(.languages .flag)')).toHaveCount(0);
 }
 
 /**
