@@ -8,7 +8,7 @@ import { pseudoText } from '../src/i18n/pseudo';
 import { clippedText, crowdedRun, openAt, wholeInView } from './crowded';
 
 // The language picker (border_crossing_game-cmb.3): English and Русский on the title and in
-// Settings, the choice kept in the save, the browser's language on a first visit, and the
+// Settings, the choice kept in the save, English on a first visit (cmb.8), and the
 // longer Russian and pseudo-locale text fitting the crowded card at 390 px wide.
 
 const MAX_STEPS = 400;
@@ -152,24 +152,82 @@ test('switching to Russian in Settings mid-run keeps the run and re-renders ever
   expect(await latinText(page), 'the run screen after the switch').toEqual([]);
 });
 
+// English is the default whatever the browser says (cmb.8): only a saved choice or ?lang=ru
+// starts the game in Russian.
 test.describe('with the browser set to ru-RU', () => {
   test.use({ locale: 'ru-RU' });
 
-  test('a first visit starts in Russian', async ({ page }) => {
+  test('a first visit starts in English', async ({ page }) => {
     await page.goto('./');
+    expect(await page.evaluate(() => navigator.languages[0])).toBe('ru-RU');
+    await expect(page.locator('main.title-screen h1')).toHaveText(en['ui.title']);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('main.title-screen > .menu-language button[data-locale="en"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a save from before the picker starts in English too, and a saved Russian choice wins', async ({ page }) => {
+    const { settings } = freshSave();
+    await openWith(page, { ...freshSave(), endingsSeen: ['tooLate'], settings: { reduceWait: true, reduceMotion: settings.reduceMotion, sound: settings.sound } });
+    await expect(page.locator('main.title-screen h1')).toHaveText(en['ui.title']);
+
+    await openWith(page, { ...freshSave(), settings: { ...settings, locale: 'ru' } });
+    await expect(page.locator('main.title-screen h1')).toHaveText(ru['ui.title']);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  });
+
+  test('?lang=ru starts in Russian', async ({ page }) => {
+    await page.goto('./?lang=ru');
     await expect(page.locator('main.title-screen h1')).toHaveText(ru['ui.title']);
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     await expect(page.locator('main.title-screen > .menu-language button[data-locale="ru"]')).toHaveAttribute('aria-pressed', 'true');
   });
+});
 
-  test('a save from before the picker starts in Russian too, and a saved English choice wins', async ({ page }) => {
-    const { settings } = freshSave();
-    await openWith(page, { ...freshSave(), endingsSeen: ['tooLate'], settings: { reduceWait: true, reduceMotion: settings.reduceMotion, sound: settings.sound } });
-    await expect(page.locator('main.title-screen h1')).toHaveText(ru['ui.title']);
+// Each language button shows a small flag before its name (cmb.8): inline SVG, hidden from
+// screen readers, so the button is still named only English or Русский.
+test('each language button has a hidden flag, is named by its language, and the row fits 390 wide', async ({ page }) => {
+  await openWith(page, freshSave());
+  const names = { en: 'English', ru: 'Русский' } as const;
+  const menu = page.locator('main.title-screen > .menu-language .languages button');
+  await page.locator('.title-screen .title-settings').click();
+  const sheet = page.getByRole('dialog').locator('.languages button');
+  for (const [where, buttons] of [['the title', menu], ['Settings', sheet]] as const) {
+    await expect(buttons, where).toHaveCount(2);
+    for (const [i, l] of (['en', 'ru'] as const).entries()) {
+      const button = buttons.nth(i);
+      await expect(button, `${where} ${l}`).toHaveAttribute('data-locale', l);
+      await expect(button, `${where} ${l}`).toHaveAccessibleName(names[l]);
+      const flag = button.locator('svg.flag');
+      await expect(flag, `${where} ${l}`).toHaveCount(1);
+      await expect(flag, `${where} ${l}`).toHaveAttribute('aria-hidden', 'true');
+      await expect(flag, `${where} ${l}`).toBeVisible();
+    }
+  }
+  // Both clip ids differ, so the title's and the sheet's UK flags each find their own.
+  const ids = await page.locator('.languages svg.flag clipPath').evaluateAll((els) => els.map((e) => e.id));
+  expect(ids).toHaveLength(2);
+  expect(new Set(ids).size).toBe(2);
+  await page.getByRole('dialog').getByRole('button', { name: en['ui.close'] }).click();
 
-    await openWith(page, { ...freshSave(), settings: { ...settings, locale: 'en' } });
-    await expect(page.locator('main.title-screen h1')).toHaveText(en['ui.title']);
-  });
+  // In Russian, the longer name too: both buttons 56 px tall, side by side, inside 390 px.
+  await pick(page, 'main.title-screen > .menu-language', 'ru');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll').toBe(390);
+  const [a, b] = [await menu.nth(0).boundingBox(), await menu.nth(1).boundingBox()];
+  for (const box of [a!, b!]) {
+    expect(box.height).toBeGreaterThanOrEqual(56);
+    expect(box.height).toBeLessThan(57);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  expect(a!.y, 'side by side').toBe(b!.y);
+  expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x);
+  // The flag sits before the name, inside the button.
+  for (let i = 0; i < 2; i++) {
+    const flag = (await menu.nth(i).locator('svg.flag').boundingBox())!;
+    const box = i === 0 ? a! : b!;
+    expect(flag.x).toBeGreaterThan(box.x);
+    expect(flag.x + flag.width).toBeLessThan(box.x + box.width);
+  }
 });
 
 // The crowded card (e2e/crowded.ts) in the longer languages: Russian, picked from its own

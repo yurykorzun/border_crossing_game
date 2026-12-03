@@ -3,7 +3,7 @@
 // ?autoplay=<style> (honest, liar, cautious, random, situational) instead plays
 // one bot run on screen, one step a second, and saves nothing. &seed=<n> picks the run.
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LOCALE_IDS, getLocale, has, setLocale, setStory, t, tn } from './i18n';
 import type { Locale } from './i18n';
 import { afford, answerKey, canFinish, canTurnBack, chooseAction, deskIntro, endingFor, endingText, inspectionReason, knownLine, newRun, observation, options, remindLine, setupOf, shownCheckpoint, supervisorLine, waitActions, waitKey } from './game/engine';
@@ -178,7 +178,37 @@ function chooseLocale(l: Locale, setData: React.Dispatch<React.SetStateAction<Sa
 /** Each language named in its own language, so a player who cannot read the current one still finds theirs. */
 const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', ru: 'Русский' };
 
-/** The language buttons, on the title and in Settings. The current one is pressed. */
+/**
+ * A small flag before a language's name: the UK flag for English, the Russian one for Russian.
+ * Inline SVG, because Windows draws flag emoji as two letters. aria-hidden, so a screen reader
+ * still reads only the name. The UK flag's clip id comes from useId, because the title and its
+ * Settings sheet both draw the buttons at once.
+ */
+function Flag({ locale }: { locale: Locale }) {
+  const id = useId();
+  if (locale === 'ru') {
+    return (
+      <svg className="flag" viewBox="0 0 9 6" aria-hidden="true" focusable="false">
+        <rect width="9" height="2" fill="#fff" />
+        <rect y="2" width="9" height="2" fill="#0039a6" />
+        <rect y="4" width="9" height="2" fill="#d52b1e" />
+      </svg>
+    );
+  }
+  // The Union Flag on a 60x30 grid, with St Patrick's red counterchanged against St Andrew's white.
+  return (
+    <svg className="flag" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <clipPath id={`${id}t`}><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" /></clipPath>
+      <rect width="60" height="30" fill="#012169" />
+      <path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" strokeWidth="6" />
+      <path d="M0,0 L60,30 M60,0 L0,30" clipPath={`url(#${id}t)`} stroke="#c8102e" strokeWidth="4" />
+      <path d="M30,0 v30 M0,15 h60" stroke="#fff" strokeWidth="10" />
+      <path d="M30,0 v30 M0,15 h60" stroke="#c8102e" strokeWidth="6" />
+    </svg>
+  );
+}
+
+/** The language buttons, on the title and in Settings, each a flag and its name. The current one is pressed. */
 function Languages({ onPick }: { onPick: (l: Locale) => void }) {
   const current = getLocale();
   return (
@@ -186,7 +216,7 @@ function Languages({ onPick }: { onPick: (l: Locale) => void }) {
       {LOCALE_IDS.map((l) => (
         // lang names the button's own language, so a screen reader says «Русский» in Russian.
         <button key={l} type="button" className="quiet language" lang={l} data-locale={l} aria-pressed={l === current}
-          onClick={() => onPick(l)}>{LANGUAGE_NAMES[l]}</button>
+          onClick={() => onPick(l)}><Flag locale={l} />{LANGUAGE_NAMES[l]}</button>
       ))}
     </div>
   );

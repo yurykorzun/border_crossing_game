@@ -38,21 +38,6 @@ describe('loading Russian on demand', () => {
   });
 });
 
-describe('the first language', () => {
-  it('takes the first browser language the game has, by its language part', async () => {
-    const { pickLocale } = await fresh();
-    expect(pickLocale(['ru-RU', 'en-US'])).toBe('ru');
-    expect(pickLocale(['de-DE', 'RU', 'en'])).toBe('ru');
-    expect(pickLocale(['en-GB', 'ru'])).toBe('en');
-  });
-
-  it('falls back to English when the browser has none of them', async () => {
-    const { pickLocale } = await fresh();
-    expect(pickLocale(['de-DE', 'fr'])).toBe('en');
-    expect(pickLocale([])).toBe('en');
-  });
-});
-
 describe('the pseudo-locale', () => {
   it('reads every English string about 40% longer and accented, with the vars still filled', async () => {
     const i18n = await fresh();
