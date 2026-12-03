@@ -1,4 +1,4 @@
-// Prints what the full walk found. `npm run walk -- [--level arrival] [--ignore <rule>]`.
+// Prints what the full walk found. `npm run walk -- [--level arrival] [--ignore <rule>] [--locale ru]`.
 // "guaranteed" is the best ending a player can force whatever the dealer deals;
 // "lucky" is the best ending with the kindest deal. Ending shares count
 // branches, not players, so they are a smell, not a balance verdict.
@@ -14,6 +14,7 @@ import { ENDING_RANK, neverPicked, walk, walkSetups, warningShares } from '../sr
 import { PICKING_STYLES, WALK_SEEDS, pickedAnswers, ruleOf, ruleShares } from '../src/game/bots';
 import { BULLETIN_TOPICS } from '../src/game/content/world';
 import { LEVELS, LEVEL_IDS, isLevelId } from '../src/game/content/levels';
+import { setLocale } from '../src/i18n';
 import type { SetupResult } from '../src/game/walk';
 import type { EndingId, LevelId, LevelRule } from '../src/game/types';
 
@@ -26,6 +27,16 @@ function arg(name: string): string | undefined {
     process.exit(2);
   }
   return v;
+}
+
+// --locale ru walks with the Russian text, so a key Russian cannot render is a problem too.
+const locale = arg('locale');
+if (locale !== undefined) {
+  if (locale !== 'en' && locale !== 'ru') {
+    console.error('--locale needs en or ru');
+    process.exit(2);
+  }
+  setLocale(locale);
 }
 
 const onlyLevel = arg('level');

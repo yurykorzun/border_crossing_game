@@ -37,10 +37,10 @@ A var that holds an id (`{contact}`, `{desk}` and the others in `src/i18n/index.
 | Purpose of Visit | Цель визита | ui.title | |
 | Scrutiny | Внимание | ui.scrutiny | Подозрение, Подозрительность |
 | Scrutiny n/3 | Внимание {n}/{max} | ui.scrutinyCount#other | |
-| file (your border record) | досье | ui.record.title | личное дело |
+| file (your border record) | досье | | личное дело |
 | Your file | Ваше досье | ui.record.title | |
 | Information recorded (on file) | Записано в досье | ui.onFile | |
-| flag, flagged | пометка, с пометкой | ui.tier.flagged | флаг |
+| flag, flagged | пометка, с пометкой | | флаг |
 | Flagged | С пометкой | ui.tier.flagged | |
 | hour | {n} час | ui.hours#one | |
 | hours (2, 3, 4) | {n} часа | ui.hours#few | |
