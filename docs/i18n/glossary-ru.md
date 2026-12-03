@@ -1,6 +1,6 @@
 # Russian glossary
 
-Every game term has one Russian spelling, locked here. `src/i18n/terms.test.ts` reads the tables below: a row with a key fails the test when `ru[key]` differs from the Russian column, and a word in the "Not" column fails it anywhere in `src/i18n/ru.ts`. Change a term here and in `ru.ts` in the same PR.
+Every game term has one Russian spelling, locked here. `src/i18n/terms.test.ts` reads the tables below: a row with a key fails the test when `ru[key]` differs from the Russian column, a word in the "Not" column fails it anywhere in `src/i18n/ru.ts`, and a line whose English names the term fails it when its Russian twin does not carry every word of the Russian column (its stem, so case endings may change). Common words Russian says by context (file, desk, officer and the others in `CONTEXT_WORDS`) skip that last check. Change a term here and in `ru.ts` in the same PR.
 
 Source: `src/i18n/en.ts` as proofread in 67a.9 (English names as of 2026-12-03, before the world bible 0ts.1).
 

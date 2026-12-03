@@ -199,6 +199,39 @@ function ruRendered(value: string): string {
     .replace(/\{\w+(?:@\w+)?\}/g, '2');
 }
 
+/**
+ * Common words that Russian says by context, so a line that has the English word may rightly
+ * use another Russian one: "on file" is also «в базе», "flagged" is also «пометили», a desk is
+ * named by its checkpoint, "a local officer" is «участковый», "departure date" is «дата отъезда».
+ * Their spelling is still locked by the row's key and "Not" words.
+ */
+const CONTEXT_WORDS = new Set([
+  'file (your border record)', 'Your file', 'flag, flagged', 'Flagged', "desk (a checkpoint's counter)", 'Customs',
+  'Clerk (passport, she)', 'Officer (interview, he)', 'Supervisor (she)', 'Secondary inspection', 'your mother',
+  'Arrival', 'Departure',
+]);
+
+/** A word's stem, so «сумке-холодильнике» and «сумку-холодильник» both carry «сумк» and «холодильник». */
+const ruStem = (w: string) => w.replace(/[аеёиоуыэюяйь]+$/i, '');
+
+/**
+ * Where English names a glossary term, the Russian twin must name it as the glossary spells
+ * it (every word's stem), so a term is locked in every line that uses it, not only at its key.
+ */
+function twinDrift(enTable: Record<string, string>, ruTable: Record<string, string>): string[] {
+  const out: string[] = [];
+  for (const row of GLOSSARY) {
+    if (CONTEXT_WORDS.has(row.en) || row.en.includes('{') || row.ru.includes('{')) continue;
+    const term = row.en.replace(/\(.*?\)/g, '').trim();
+    const named = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+    const stems = row.ru.split(/[\s,-]+/).map(ruStem).filter((s) => s.length >= 3).map((s) => s.toLowerCase());
+    for (const [k, v] of Object.entries(enTable))
+      if (ruTable[k] !== undefined && named.test(v) && !stems.every((s) => ruTable[k].toLowerCase().includes(s)))
+        out.push(`${k}: "${ruTable[k]}" does not name ${row.en} as «${row.ru}»`);
+  }
+  return out;
+}
+
 /** Every Russian rule problem in one string. Empty means clean. */
 function ruProblems(key: string, value: string): string[] {
   const out: string[] = [];
@@ -228,6 +261,20 @@ describe('Russian terms', () => {
   it('spells every glossary term as the glossary does', () => {
     const drift = GLOSSARY.filter((r) => r.key && ru[r.key] !== r.ru).map((r) => `${r.key}: "${ru[r.key]}", glossary "${r.ru}"`);
     expect(drift).toEqual([]);
+  });
+
+  it('names every glossary term as the glossary does wherever English names it', () => {
+    // A renamed row would drop out of CONTEXT_WORDS silently and be checked strictly, or the other way round.
+    expect([...CONTEXT_WORDS].filter((w) => !GLOSSARY.some((r) => r.en === w))).toEqual([]);
+    expect(twinDrift(en, ru)).toEqual([]);
+  });
+
+  // The cross-language check itself, on a term with no key (cool bag) and a key's twin (the label).
+  it.each([
+    ['enc.c_medicine.q', '«Что в сумке-холодилнике?»', 'cool bag'],
+    ['ev.employerLetter.label', 'Письмо с работы', 'Employer letter'],
+  ])('flags %s spelt %j', (key, value, term) => {
+    expect(twinDrift(en, { ...ru, [key]: value }).join('; ')).toContain(`${key}: "${value}" does not name ${term}`);
   });
 
   it('every string follows the Russian rules', () => {
