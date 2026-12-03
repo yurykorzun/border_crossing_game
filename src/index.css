@@ -88,10 +88,8 @@ p { margin: 0 0 var(--gap); }
    height goes above and below that block; on a run screen it goes below the tray, so the header
    and the scene stay put from one card to the next. When larger text needs more room the auto
    margins drop to nothing and the screen scrolls. */
-.title-screen > :first-child,
 .setup-step > :first-child,
 .traveler-step > :first-child { margin-top: auto; }
-.title-screen > .controls,
 .setup-step > :last-child,
 .traveler-step > :last-child { margin-bottom: auto; }
 
@@ -155,23 +153,34 @@ p { margin: 0 0 var(--gap); }
 .part.amber { color: var(--amber-paper); }
 .part.red { color: var(--danger-paper); }
 
-/* ── Title: one group, about centred. The border post is about a quarter of the screen and
-   shrinks before the text does; Begin (or Resume crossing) is the one amber button. */
-.title-card { display: flex; flex-direction: column; min-height: 0; }
-.title-card h1 { font-size: var(--title); margin-bottom: 12px; }
-.stamp-line { color: var(--danger-paper); }
-.title-scene {
-  position: relative;
-  flex: 0 1 auto;
-  height: 25svh;
-  max-height: 220px;
-  min-height: 96px;
-  border-radius: var(--radius);
-  overflow: hidden;
-  background: #3d4a55;
-  margin-bottom: 12px;
+/* ── Title: the start menu over the generated night scene (public/art/menu.webp). The picture
+   covers the whole window; the name sits over the sky at the top, the buttons at the foot, and a
+   dark gradient behind each keeps them readable (e2e/menu.spec.ts measures the contrast on the
+   pixels). The booth and its lit window stay clear in the middle. Begin (or Resume crossing) is
+   the one amber button. */
+.title-screen { position: relative; isolation: isolate; justify-content: space-between; }
+.menu-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
+/* On a short screen the crop takes the sky first, so the booth stays above the buttons. */
+.menu-art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 85%; }
+/* Sized in px from each edge, because the text and the buttons are: about 160 px of name and
+   premise at the top, about 200 px of buttons and the language row at the foot. */
+.menu-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom,
+    rgb(20 26 23 / 0.85) 0, rgb(20 26 23 / 0.7) 150px, rgb(20 26 23 / 0) 230px,
+    rgb(20 26 23 / 0) calc(100% - 260px), rgb(20 26 23 / 0.85) calc(100% - 205px), rgb(20 26 23 / 0.92) 100%);
 }
-.title-premise { margin: 0; }
+.title-card { display: flex; flex-direction: column; min-height: 0; text-shadow: 0 1px 3px rgb(0 0 0 / 0.6); }
+.title-card h1 { font-size: var(--title); margin-bottom: 12px; color: var(--paper); }
+.stamp-line { color: var(--amber-dark); }
+.title-premise { margin: 0; color: var(--paper); }
+.title-screen > .controls { margin-top: auto; }
+/* The language row (cmb.3) goes here; its height is kept now so the buttons do not move then. */
+.menu-language { min-height: var(--tap); flex: none; }
+.title-screen .controls button { min-height: var(--tap); }
+.title-screen .controls .quiet { background: rgb(20 26 23 / 0.55); }
 .title-screen .controls .primary { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 /* Quiet secondary buttons (Settings, New crossing): outlined on the dark ground, like Turn back. */
 .quiet {

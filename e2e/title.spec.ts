@@ -7,9 +7,10 @@ import { en } from '../src/i18n/en';
 import type { RunState } from '../src/game/types';
 import { openReturning } from './returning';
 
-// The title (g0q.2): one group with the name, the border post, the premise, Begin and a quiet
-// Settings. A saved run gets Resume crossing and New crossing instead of Begin. No level list
-// while only one level is open, and no "Still to find out" list here or on the ending card.
+// The title (g0q.2): the name, the premise, Begin and a quiet Settings. A saved run gets Resume
+// crossing and New crossing instead of Begin. No level list while only one level is open, and no
+// "Still to find out" list here or on the ending card. The start menu's picture, button sizes
+// and contrast are checked in e2e/menu.spec.ts (6j7.1).
 
 const readSave = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), SAVE_KEY) as Promise<SaveData>;
 const lenaRun = (): RunState => newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
@@ -20,47 +21,45 @@ async function withSave(page: Page, data: SaveData) {
   await page.reload();
 }
 
-/** The title fits the screen as one group: no page scroll, every part inside the viewport. */
+/** The title fits the screen: no page scroll, the name at the top, the buttons inside the viewport. */
 async function fits(page: Page, where: string) {
   const m = await page.evaluate(() => {
     const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
     return {
       scroll: document.documentElement.scrollHeight - document.documentElement.clientHeight,
-      card: box('.title-card'), scene: box('.title-scene'), controls: box('.title-screen .controls'),
+      card: box('.title-card'), controls: box('.title-screen .controls'),
       viewport: window.innerHeight,
     };
   });
   expect(m.scroll, `page scroll on ${where}`).toBeLessThanOrEqual(0);
   expect(m.card.top, `card off the top on ${where}`).toBeGreaterThanOrEqual(0);
   expect(m.controls.bottom, `buttons below the screen on ${where}`).toBeLessThanOrEqual(m.viewport);
-  // The art is about a quarter of the screen: at least a sixth, at most a third.
-  expect(m.scene.height, `art height on ${where}`).toBeGreaterThanOrEqual(m.viewport / 6);
-  expect(m.scene.height, `art height on ${where}`).toBeLessThanOrEqual(m.viewport / 3);
-  // About centred: the space above the group and below it differ by no more than 40 px.
-  expect(Math.abs(m.card.top - (m.viewport - m.controls.bottom)), `centring on ${where}`).toBeLessThanOrEqual(40);
+  // The name sits over the sky at the top and the buttons at the foot, with the picture between.
+  expect(m.card.top, `name at the top on ${where}`).toBeLessThanOrEqual(24);
+  expect(m.controls.top - m.card.bottom, `picture between on ${where}`).toBeGreaterThanOrEqual(m.viewport / 4);
 }
 
 for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }]) {
   test.describe(`at ${viewport.width}x${viewport.height}`, () => {
     test.use({ viewport });
 
-    test('a fresh save sees the title, the crossing art, the premise, Begin and Settings, and no level list', async ({ page }) => {
+    test('a fresh save sees the title, the menu picture, the premise, Begin and Settings, and no level list', async ({ page }) => {
       const errors: string[] = [];
       page.on('pageerror', (err) => errors.push(err.message));
       await page.goto('./');
       const title = page.locator('main.title-screen');
       await expect(title.locator('h1')).toHaveText(en['ui.title']);
-      await expect(title.locator('.title-scene svg[role="img"][data-scene="traveler"]')).toBeVisible();
+      await expect(title.locator('img.menu-art')).toBeVisible();
       await expect(title.locator('.title-premise')).toHaveText("You're going home. You no longer know if home is safe for you.");
       await expect(title.locator('.controls button')).toHaveText([en['ui.start'], en['ui.settings']]);
       await expect(title.locator('button.primary')).toHaveText('Begin');
-      // Begin is the amber primary; Settings is the quiet one.
+      // Begin is the amber primary; Settings is the quiet one, a dark see-through fill over the picture.
       const colours = await title.evaluate((el) => ({
         begin: getComputedStyle(el.querySelector('button.begin')!).backgroundColor,
         settings: getComputedStyle(el.querySelector('button.title-settings')!).backgroundColor,
       }));
       expect(colours.begin).toBe('rgb(217, 164, 65)');
-      expect(colours.settings).toBe('rgba(0, 0, 0, 0)');
+      expect(colours.settings).toBe('rgba(20, 26, 23, 0.55)');
       await expect(page.locator('main.level-step, .levels')).toHaveCount(0);
       await expect(page.locator('.title-screen button.resume, .title-screen button.new-crossing')).toHaveCount(0);
       await expect(page.locator('.open-questions')).toHaveCount(0);
@@ -84,7 +83,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
       await withSave(page, { ...freshSave(), run, endingsSeen: ['tooLate'], settings });
 
       const title = page.locator('main.title-screen');
-      await expect(title.locator('.title-scene svg[role="img"]')).toBeVisible();
+      await expect(title.locator('img.menu-art')).toBeVisible();
       await expect(title.locator('.controls button')).toHaveText([en['ui.resume'], en['ui.newCrossing'], en['ui.settings']]);
       await expect(title.locator('button.primary')).toHaveText('Resume crossing');
       await expect(title.locator('button.begin')).toHaveCount(0);
