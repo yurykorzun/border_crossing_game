@@ -1,6 +1,6 @@
 // Service worker for the built game. vite.config.ts emits it as sw.js with two constants
 // above this file: CACHE (named after a hash of the build) and ASSETS (every file the
-// build wrote, relative to the scope).
+// build wrote except the lazy Russian chunk, relative to the scope).
 //
 // Updates reach players on the next load because:
 // - a new build changes CACHE, so sw.js changes and the browser installs the new worker;
@@ -57,5 +57,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(caches.match(req, MATCH).then((hit) => hit ?? fetch(req)));
+  // A hashed file the precache left out (the Russian text, loaded only when chosen) is kept
+  // once fetched, so Russian opens offline after its first online load.
+  const hashed = req.url.startsWith(new URL('assets/', scope).href);
+  event.respondWith(
+    caches.match(req, MATCH).then(
+      (hit) =>
+        hit ??
+        fetch(req).then((res) => {
+          if (res.ok && hashed) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE).then((cache) => cache.put(req, copy)));
+          }
+          return res;
+        }),
+    ),
+  );
 });

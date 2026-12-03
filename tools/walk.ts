@@ -36,7 +36,7 @@ if (locale !== undefined) {
     console.error('--locale needs en or ru');
     process.exit(2);
   }
-  setLocale(locale);
+  await setLocale(locale);
 }
 
 const onlyLevel = arg('level');

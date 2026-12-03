@@ -20,7 +20,12 @@ function serviceWorker(): Plugin {
     },
     generateBundle(_options, bundle) {
       const hash = createHash('sha256')
-      const built = Object.keys(bundle).filter((f) => f !== 'index.html')
+      // A lazy chunk (the Russian text, src/i18n/index.ts) is left out, so an English player
+      // never downloads it. sw.js caches it the first time a Russian player loads it.
+      const built = Object.keys(bundle).filter((f) => {
+        const out = bundle[f]
+        return f !== 'index.html' && !(out.type === 'chunk' && out.isDynamicEntry)
+      })
       for (const f of built) hash.update(f)
       const publicFiles = publicDir
         ? readdirSync(publicDir, { recursive: true, withFileTypes: true })
@@ -50,6 +55,10 @@ function serviceWorker(): Plugin {
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/border_crossing_game/' : '/',
   plugins: [react(), serviceWorker()],
+  // The one lazy chunk is the Russian text (src/i18n/index.ts), which imports nothing, so there
+  // is nothing to preload with it. Without this Vite wraps the import in a preload helper and
+  // a modulepreload polyfill, about 0.9 kB gzip on the English JS budget (e2e/art.spec.ts).
+  build: { modulePreload: false },
   // e2e/ holds Playwright specs, run by `npm run e2e`, not by vitest.
   // tools/ tests run the npm scripts themselves (tools/eval.test.ts).
   // 20 s, not vitest's 5 s, because the seed sweeps take 1.7-3.4 s idle and passed 5 s

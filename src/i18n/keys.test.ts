@@ -212,9 +212,9 @@ describe('Russian text', () => {
     expect([...new Set(missing)]).toEqual([]);
   });
 
-  it('reads a case form in Russian and the plain key in English', () => {
+  it('reads a case form in Russian and the plain key in English', async () => {
     expect(t('change.contact.name', { contact: 'cousin' })).toBe('You named your cousin Ilya.');
-    setLocale('ru');
+    await setLocale('ru');
     expect(t('change.contact.name', { contact: 'cousin' })).toBe('Вы назвали двоюродного брата Илью.');
     expect(t('change.contact.number', { contact: 'mother', desk: 'customs' })).toBe('Номер мамы теперь есть на таможне.');
     expect(t('ui.hours', { n: 21 })).toBe('21 час');

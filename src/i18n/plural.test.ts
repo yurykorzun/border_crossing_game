@@ -66,9 +66,9 @@ describe('Russian plurals', () => {
 
   // ru.ts is complete since cmb.2, so the English fallback is checked on pluralText()
   // above; here the real table picks its own forms.
-  it('reads the Russian table with Russian rules', () => {
+  it('reads the Russian table with Russian rules', async () => {
     expect(ru['ui.hours#one']).toBe('{n} час');
-    setLocale('ru');
+    await setLocale('ru');
     expect(getLocale()).toBe('ru');
     expect(t('ui.hours', { n: 1 })).toBe('1 час');
     expect(t('ui.hours', { n: 21 })).toBe('21 час');
@@ -81,10 +81,10 @@ describe('Russian plurals', () => {
 });
 
 describe('<html lang>', () => {
-  it('follows the locale', () => {
+  it('follows the locale', async () => {
     const html = { lang: 'en' };
     vi.stubGlobal('document', { documentElement: html });
-    setLocale('ru');
+    await setLocale('ru');
     expect(html.lang).toBe('ru');
     setLocale('en');
     expect(html.lang).toBe('en');
