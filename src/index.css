@@ -177,8 +177,17 @@ p { margin: 0 0 var(--gap); }
 .stamp-line { color: var(--amber-dark); }
 .title-premise { margin: 0; color: var(--paper); }
 .title-screen > .controls { margin-top: auto; }
-/* The language row (cmb.3) goes here; its height is kept now so the buttons do not move then. */
+/* The language row (cmb.3): English and Русский side by side, each named in its own language. */
 .menu-language { min-height: var(--tap); flex: none; }
+.languages { display: flex; gap: 8px; }
+.languages .language { flex: 1; min-height: var(--tap); }
+.menu-language .language { background: rgb(20 26 23 / 0.55); }
+/* The current language: a paper fill, so it reads as chosen without relying on colour alone. */
+.languages .language[aria-pressed='true'] { background: var(--paper); border-color: var(--paper); color: var(--ink); }
+/* In the Settings sheet the ground is paper, so the buttons are outlined in ink there. */
+.sheet .languages { margin-top: 8px; }
+.sheet .language { border-color: var(--navy); color: var(--ink); }
+.sheet .language[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: var(--paper); }
 .title-screen .controls button { min-height: var(--tap); }
 .title-screen .controls .quiet { background: rgb(20 26 23 / 0.55); }
 .title-screen .controls .primary { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }

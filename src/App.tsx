@@ -4,7 +4,8 @@
 // one bot run on screen, one step a second, and saves nothing. &seed=<n> picks the run.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { has, setStory, t, tn } from './i18n';
+import { LOCALE_IDS, getLocale, has, setLocale, setStory, t, tn } from './i18n';
+import type { Locale } from './i18n';
 import { afford, answerKey, canFinish, canTurnBack, chooseAction, deskIntro, endingFor, endingText, inspectionReason, knownLine, newRun, observation, options, remindLine, setupOf, shownCheckpoint, supervisorLine, waitActions, waitKey } from './game/engine';
 import { playStep } from './game/play';
 import { explanationsDue, markShown } from './game/explain';
@@ -109,7 +110,8 @@ function Game() {
         />
       ) : (
         <Title saved={run !== null && !run.ending} onStart={startSetup} onResume={() => setResumed(true)}
-          settings={data.settings} onSettings={(settings) => setData((d) => ({ ...d, settings }))} />
+          settings={data.settings} onSettings={(settings) => setData((d) => ({ ...d, settings }))}
+          onLocale={(l) => chooseLocale(l, setData)} />
       )}
     </div>
   );
@@ -161,18 +163,49 @@ function Autoplay({ style }: { style: BotStyle }) {
 }
 
 /**
+ * Switches the language and saves the choice. Russian loads first (setLocale()), and the
+ * save changes only once the text has switched, which re-renders every string, because the
+ * game state holds ids and never text. A choice overtaken by a newer one is not saved, and
+ * a chunk that fails to load (offline) leaves the language as it was.
+ */
+function chooseLocale(l: Locale, setData: React.Dispatch<React.SetStateAction<SaveData>>) {
+  setLocale(l).then(
+    () => { if (getLocale() === l) setData((d) => ({ ...d, settings: { ...d.settings, locale: l } })); },
+    (err) => console.warn('language not loaded', err),
+  );
+}
+
+/** Each language named in its own language, so a player who cannot read the current one still finds theirs. */
+const LANGUAGE_NAMES: Record<Locale, string> = { en: 'English', ru: 'Русский' };
+
+/** The language buttons, on the title and in Settings. The current one is pressed. */
+function Languages({ onPick }: { onPick: (l: Locale) => void }) {
+  const current = getLocale();
+  return (
+    <div className="languages" role="group" aria-label={t('ui.language')}>
+      {LOCALE_IDS.map((l) => (
+        // lang names the button's own language, so a screen reader says «Русский» in Russian.
+        <button key={l} type="button" className="quiet language" lang={l} data-locale={l} aria-pressed={l === current}
+          onClick={() => onPick(l)}>{LANGUAGE_NAMES[l]}</button>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The start menu over a full-screen generated background (public/art/menu.webp): the name and
  * the premise over the sky, the buttons over a dark gradient at the foot of the screen. Begin,
  * or with a saved run Resume crossing and under it New crossing, which drops that run
  * (startOver) and keeps endings and settings. Then a quiet Settings, and under the buttons the
- * slot the language row goes in (cmb.3).
+ * language row, which Settings has too.
  */
-export function Title({ saved, onStart, onResume, settings, onSettings }: {
+export function Title({ saved, onStart, onResume, settings, onSettings, onLocale }: {
   saved: boolean;
   onStart: () => void;
   onResume: () => void;
   settings: Settings;
   onSettings: (next: Settings) => void;
+  onLocale: (l: Locale) => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -196,8 +229,9 @@ export function Title({ saved, onStart, onResume, settings, onSettings }: {
         )}
         <button className="quiet title-settings" aria-haspopup="dialog" onClick={() => setOpen(true)}>{t('ui.settings')}</button>
       </div>
-      <div className="menu-language" />
+      <div className="menu-language"><Languages onPick={onLocale} /></div>
       <Sheet open={open} onClose={() => setOpen(false)} title={t('ui.settings')}>
+        <Languages onPick={onLocale} />
         <SettingsContent settings={settings} onChange={onSettings} />
       </Sheet>
     </main>
@@ -756,6 +790,8 @@ function Run({ s, dispatch, data, setData, onChoose, onRetry, onNext, onStartOve
       <Sheet open={sheet === 'evidence'} onClose={close} title={t('ui.evidence')}><EvidenceContent s={s} /></Sheet>
       <Sheet open={sheet === 'scrutiny'} onClose={close} title={t('ui.scrutiny')}><ScrutinyContent s={s} /></Sheet>
       <Sheet open={sheet === 'settings'} onClose={close} title={t('ui.settings')}>
+        {/* Switching keeps the run: the run holds ids, so every string re-renders in the new language. */}
+        <Languages onPick={(l) => chooseLocale(l, setData)} />
         <SettingsContent settings={data.settings} onChange={(settings) => setData((d) => ({ ...d, settings }))}
           onStartOver={onStartOver && (() => { close(); onStartOver(); })} />
       </Sheet>

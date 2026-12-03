@@ -1,0 +1,204 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { SAVE_KEY, freshSave } from '../src/game/save';
+import type { SaveData } from '../src/game/save';
+import { en } from '../src/i18n/en';
+import { ru } from '../src/i18n/ru';
+import { pseudoText } from '../src/i18n/pseudo';
+import { clippedText, crowdedRun, openAt, wholeInView } from './crowded';
+
+// The language picker (border_crossing_game-cmb.3): English and Русский on the title and in
+// Settings, the choice kept in the save, the browser's language on a first visit, and the
+// longer Russian and pseudo-locale text fitting the crowded card at 390 px wide.
+
+const MAX_STEPS = 400;
+
+const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null') as SaveData | null, SAVE_KEY);
+
+async function openWith(page: Page, data: SaveData, path = './') {
+  await page.goto(path);
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, JSON.stringify(data)] as const);
+  await page.reload();
+  await expect(page.locator('main.title-screen h1')).toBeVisible();
+}
+
+/** Picks a language with its button and waits until the title reads in it. */
+async function pick(page: Page, scope: string, locale: 'en' | 'ru') {
+  await page.locator(`${scope} .languages button[data-locale="${locale}"]`).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', locale);
+}
+
+/**
+ * Drawn text with a Latin letter in it, outside anything marked lang="en" (the English
+ * button, which is named in its own language on purpose).
+ */
+async function latinText(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = n.textContent!.trim();
+      const el = n.parentElement!;
+      // The nearest lang inside the page, not <html lang>, which follows the current language.
+      if (!text || !/[A-Za-z]/.test(text) || el.closest('body [lang]')?.getAttribute('lang') === 'en' || !el.checkVisibility()) continue;
+      out.push(text);
+    }
+    return out;
+  });
+}
+
+test('the title offers English and Русский, each in its own language, with the current one marked', async ({ page }) => {
+  await openWith(page, freshSave());
+  const buttons = page.locator('main.title-screen > .menu-language .languages button');
+  await expect(buttons).toHaveText(['English', 'Русский']);
+  await expect(buttons.nth(0)).toHaveAttribute('lang', 'en');
+  await expect(buttons.nth(1)).toHaveAttribute('lang', 'ru');
+  await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'true');
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('main.title-screen > .menu-language .languages')).toHaveAttribute('aria-label', en['ui.language']);
+  // The Latin check below finds English text, so an empty result in Russian means something.
+  expect(await latinText(page)).toContain(en['ui.title']);
+
+  await pick(page, 'main.title-screen > .menu-language', 'ru');
+  await expect(page.locator('main.title-screen h1')).toHaveText(ru['ui.title']);
+  await expect(buttons.nth(0)).toHaveAttribute('aria-pressed', 'false');
+  await expect(buttons.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('main.title-screen > .menu-language .languages')).toHaveAttribute('aria-label', ru['ui.language']);
+});
+
+test('a full run in Russian shows no Latin letters on any screen', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await openWith(page, freshSave());
+  await pick(page, 'main.title-screen > .menu-language', 'ru');
+  expect(await latinText(page), 'the title').toEqual([]);
+
+  // A fresh save goes straight to the begin screen, as Lena with the first run's packing.
+  await page.locator('.title-screen button.primary').click();
+  await expect(page.locator('main.begin-step .mission')).toBeVisible();
+  expect(await latinText(page), 'the begin screen').toEqual([]);
+  await page.locator('.begin-step .controls button.primary').click();
+  await expect(page.locator('main.run')).toBeVisible();
+
+  const ending = page.locator('.ending-card');
+  const reaction = page.locator('.panel.reaction');
+  const waitingSkip = page.locator('.panel.waiting .skip');
+  let steps = 0;
+  for (; steps < MAX_STEPS; steps++) {
+    if (await ending.isVisible()) break;
+    expect(await latinText(page), `step ${steps}`).toEqual([]);
+    if (await reaction.isVisible()) {
+      await page.locator('main.run .controls button.primary').click();
+    } else if (await waitingSkip.isVisible()) {
+      await page.locator('.panel.waiting').click();
+    } else {
+      const option = page.locator('main.run .controls button:enabled').first();
+      await expect(option).toBeVisible();
+      await option.click();
+    }
+  }
+  expect(steps, 'run did not end').toBeLessThan(MAX_STEPS);
+  expect(steps, 'screens checked').toBeGreaterThan(10);
+  await expect(ending.locator('h1')).not.toBeEmpty();
+  expect(await latinText(page), 'the ending').toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('the chosen language survives a reload', async ({ page }) => {
+  await openWith(page, freshSave());
+  await pick(page, 'main.title-screen > .menu-language', 'ru');
+  await expect.poll(async () => (await saved(page))?.settings.locale).toBe('ru');
+
+  await page.reload();
+  await expect(page.locator('main.title-screen h1')).toHaveText(ru['ui.title']);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(page.locator('main.title-screen > .menu-language button[data-locale="ru"]')).toHaveAttribute('aria-pressed', 'true');
+
+  // And back: English is kept the same way, over a Russian browser too.
+  await pick(page, 'main.title-screen > .menu-language', 'en');
+  await expect.poll(async () => (await saved(page))?.settings.locale).toBe('en');
+  await page.reload();
+  await expect(page.locator('main.title-screen h1')).toHaveText(en['ui.title']);
+});
+
+test('switching to Russian in Settings mid-run keeps the run and re-renders every string', async ({ page }) => {
+  await openWith(page, freshSave());
+  await page.locator('.title-screen button.primary').click();
+  await page.locator('.begin-step .controls button.primary').click();
+  const primary = page.locator('main.run .controls button').first();
+  await expect(primary).toBeVisible();
+  // One step in, so the run has moved on from its start.
+  await primary.click();
+  await expect(page.locator('main.run .controls button').first()).toBeVisible();
+  const before = (await saved(page))!.run;
+  expect(before).not.toBeNull();
+  const english = await page.locator('main.run').innerText();
+
+  await page.locator('main.run .tool-settings').click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.locator('.languages button[data-locale="en"]')).toHaveAttribute('aria-pressed', 'true');
+  await sheet.locator('.languages button[data-locale="ru"]').click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+  await expect(sheet.locator('h2')).toHaveText(ru['ui.settings']);
+  await expect(sheet.locator('.languages button[data-locale="ru"]')).toHaveAttribute('aria-pressed', 'true');
+  await sheet.getByRole('button', { name: ru['ui.close'] }).click();
+
+  // The same run, at the same step, now in Russian.
+  await expect(page.locator('main.run .tools')).toContainText(ru['ui.myStory']);
+  expect((await saved(page))!.run).toEqual(before);
+  expect((await saved(page))!.settings.locale).toBe('ru');
+  expect(await page.locator('main.run').innerText()).not.toEqual(english);
+  expect(await latinText(page), 'the run screen after the switch').toEqual([]);
+});
+
+test.describe('with the browser set to ru-RU', () => {
+  test.use({ locale: 'ru-RU' });
+
+  test('a first visit starts in Russian', async ({ page }) => {
+    await page.goto('./');
+    await expect(page.locator('main.title-screen h1')).toHaveText(ru['ui.title']);
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+    await expect(page.locator('main.title-screen > .menu-language button[data-locale="ru"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a save from before the picker starts in Russian too, and a saved English choice wins', async ({ page }) => {
+    const { settings } = freshSave();
+    await openWith(page, { ...freshSave(), endingsSeen: ['tooLate'], settings: { reduceWait: true, reduceMotion: settings.reduceMotion, sound: settings.sound } });
+    await expect(page.locator('main.title-screen h1')).toHaveText(ru['ui.title']);
+
+    await openWith(page, { ...freshSave(), settings: { ...settings, locale: 'en' } });
+    await expect(page.locator('main.title-screen h1')).toHaveText(en['ui.title']);
+  });
+});
+
+// The crowded card (e2e/crowded.ts) in the longer languages: Russian, picked from its own
+// strings, and the pseudo-locale, English about 40% longer, so a third language fits too.
+const LONG = [
+  { name: 'Russian', path: './?lang=ru', fixture: () => crowdedRun(ru), shown: (q: string) => q },
+  { name: 'the pseudo-locale', path: './?lang=pseudo', fixture: () => crowdedRun(en), shown: pseudoText },
+];
+for (const { name, path, fixture, shown } of LONG) {
+  test(`${name} fits the crowded card at 390 wide: every answer reachable, nothing clipped`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    const { run, question, key } = fixture();
+    await page.goto(path);
+    await openAt(page, run);
+
+    await expect(page.locator('main.run .question'), key).toHaveText(shown(question));
+    const answers = page.locator('main.run .controls button.choice');
+    await expect(answers, key).toHaveCount(3);
+    expect(await clippedText(page), 'clipped text').toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll').toBe(390);
+
+    expect(await wholeInView(page, 'main.run .question', 0), 'question').toBe('ok');
+    for (let i = 0; i < 3; i++) {
+      expect(await wholeInView(page, 'main.run .controls button.choice', i), `answer ${i + 1}`).toBe('ok');
+      await answers.nth(i).click({ trial: true });
+    }
+    const tools = await page.locator('main.run .tools button').count();
+    for (let i = 0; i < tools; i++) expect(await wholeInView(page, 'main.run .tools button', i), `tray button ${i + 1}`).toBe('ok');
+    expect(errors).toEqual([]);
+  });
+}

@@ -30,7 +30,7 @@ function part(markup: string, re: RegExp): string {
 function setupText(level: LevelId) {
   setStory(level);
   return {
-    stamp: part(html(Title, { saved: true, onStart: noop, onResume: noop, settings: freshSave().settings, onSettings: noop }), /<p class="mono stamp-line">(.*?)<\/p>/),
+    stamp: part(html(Title, { saved: true, onStart: noop, onResume: noop, settings: freshSave().settings, onSettings: noop, onLocale: noop }), /<p class="mono stamp-line">(.*?)<\/p>/),
     premise: part(html(TravelerStep, { initial: 'lena', count: '1 / 3', onBack: noop, onContinue: noop }), /<h2 class="premise">(.*?)<\/h2>/),
     packing: part(html(DocumentsStep, { count: '2 / 3', character: 'lena', bulletin: 'records', picked: [], setPicked: noop, onBack: noop, onContinue: noop }), /<p class="msg prep-message"[^>]*>(.*?)<\/p>/),
     mission: part(html(BeginStep, { level, picked: ['deed'], traveler: 'lena', onBack: noop, onChangeDocuments: noop, onBegin: noop }), /<section class="paper mission">(.*?)<\/section>/),

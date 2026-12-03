@@ -115,7 +115,7 @@ export function ScrutinyContent({ s }: { s: RunState }) {
  * and settings (startOver() in src/game/save.ts). Last, the line that says the pictures are AI made.
  */
 export function SettingsContent({ settings, onChange, onStartOver }: { settings: Settings; onChange: (next: Settings) => void; onStartOver?: () => void }) {
-  const row = (key: keyof Settings, label: string) => (
+  const row = (key: Exclude<keyof Settings, 'locale'>, label: string) => (
     <label className="setting">
       <input type="checkbox" checked={settings[key]} onChange={(e) => onChange({ ...settings, [key]: e.target.checked })} />
       <span>{label}</span>
