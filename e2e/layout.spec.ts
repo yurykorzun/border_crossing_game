@@ -94,6 +94,8 @@ test('run screen: strip, scrutiny sheet, settings sheet and fit at 390x844', asy
   await expect(shorter).not.toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Sound' })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Reduce motion' })).not.toBeChecked();
+  // The AI disclosure for the pictures (FLUX licence 2.e) is the sheet's last line.
+  await expect(dialog.locator('.settings > :last-child')).toHaveText(t('ui.artCredit'));
   await shorter.check();
   await dialog.getByRole('button', { name: 'Close' }).click();
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}'), SAVE_KEY);
@@ -379,7 +381,24 @@ test('every card and waiting room fits at 390x844 with no page scroll', async ({
 });
 
 // ── Scenes (src/ui/art): one per checkpoint, named for screen readers, and the counter
-// changes after you act. The traveler, packing and ending screens each have one too.
+// changes after you act. The traveler, packing and ending screens each have one too. Each
+// is a generated picture from this origin's public/art/ (6j7.2), named as the drawn scene was.
+
+/** One named scene in `where`: role img with its old label, showing /art/<art>.webp, loaded, with its size set. */
+async function expectPicture(page: Page, where: string, art: string, label: string) {
+  const scene = page.locator(`${where} [role="img"]`);
+  await expect(scene, art).toHaveCount(1);
+  await expect(scene, art).toBeVisible();
+  await expect(scene, art).toHaveAttribute('aria-label', label);
+  const img = scene.locator('img');
+  await expect(img, art).toHaveCount(1);
+  const src = await img.evaluate((el: HTMLImageElement) => el.currentSrc || el.src);
+  expect(new URL(src).origin, `${art} from this origin`).toBe(new URL(page.url()).origin);
+  expect(new URL(src).pathname, art).toMatch(new RegExp(`/art/${art}\\.webp$`));
+  await expect(img, art).toHaveAttribute('width', /^\d+$/);
+  await expect(img, art).toHaveAttribute('height', /^\d+$/);
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth), `${art} loaded`).toBeGreaterThan(0);
+}
 
 test('each checkpoint has its own named scene, and so do the traveler, packing and ending screens', async ({ page }) => {
   const errors: string[] = [];
@@ -390,30 +409,33 @@ test('each checkpoint has its own named scene, and so do the traveler, packing a
 
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
-  await expect(page.locator('.traveler-scene svg[role="img"]')).toBeVisible();
+  await expectPicture(page, '.traveler-scene', 'traveler', t('scene.traveler'));
   await page.getByRole('radio').first().click();
   await page.locator('.traveler-step .controls button.primary').click();
-  await expect(page.locator('.pack-scene svg[role="img"]')).toBeVisible();
+  await expectPicture(page, '.pack-scene', 'preparation', t('scene.preparation'));
 
   const base = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
-  const labels: string[] = [];
-  for (const [id, cp] of [['p_purpose', 0], ['c_medicine', 1], ['i_family', 2]] as const) {
+  for (const [id, cp, art] of [['p_purpose', 0, 'booth'], ['c_medicine', 1, 'customs'], ['i_family', 2, 'interview']] as const) {
     await openAt(page, { ...base, reaction: null, screen: { kind: 'encounter', id }, checkpoint: cp, slot: 1 });
-    const scene = page.locator('main.run .scene svg[role="img"]');
-    await expect(scene, id).toHaveCount(1);
-    await expect(scene, id).toBeVisible();
-    labels.push((await scene.getAttribute('aria-label')) ?? '');
+    await expectPicture(page, 'main.run .scene', art, t(`scene.${CHECKPOINTS[cp]}`));
   }
-  expect(labels[0]).toMatch(/booth/);
-  expect(labels[1]).toMatch(/inspection table/);
-  expect(labels[2]).toMatch(/interview room/);
-  expect(new Set(labels).size).toBe(3);
 
-  // The ending: the hospital ward when you get home, or the border post if you were turned back.
-  for (const ending of ['homeInTime', 'turnedBack'] as const) {
-    const run: RunState = { ...base, reaction: null, screen: { kind: 'ending' }, ending };
+  // Every ending: the ward when you get home, the plane on Departure's way out, the night bus
+  // when you arrive too late, the empty stop when the bus left, the border post if you turned
+  // back. With the medicine taken, the bus and the stop show your empty hands.
+  const endings: [Partial<RunState>, string, string][] = [
+    [{ ending: 'homeInTime' }, 'ward', 'scene.ward'],
+    [{ ending: 'homeInTime', level: 'departure' }, 'plane', 'scene.plane'],
+    [{ ending: 'turnedBack' }, 'turnedback', 'scene.turnedBack'],
+    [{ ending: 'tooLate', time: 1 }, 'bus', 'scene.bus'],
+    [{ ending: 'tooLate', time: 1, medicine: false }, 'busempty', 'scene.busEmpty'],
+    [{ ending: 'tooLate', time: 0 }, 'stop', 'scene.emptyStop'],
+    [{ ending: 'tooLate', time: 0, medicine: false }, 'stopempty', 'scene.emptyStopEmpty'],
+  ];
+  for (const [change, art, label] of endings) {
+    const run: RunState = { ...base, checkpoint: 3, reaction: null, screen: { kind: 'ending' }, ...change };
     await openSaved(page, { ...freshSave(), run });
-    await expect(page.locator('.ending-scene svg[role="img"]'), ending).toBeVisible();
+    await expectPicture(page, '.ending-scene', art, t(label));
   }
 
   const origin = new URL(page.url()).origin;
@@ -432,7 +454,7 @@ for (const reduceMotion of [false, true]) {
     save.settings = { ...save.settings, reduceMotion };
     await openSaved(page, save);
 
-    const scene = page.locator('main.run .scene svg[data-scene="passport"]');
+    const scene = page.locator('main.run .scene [data-scene="passport"]');
     await expect(scene).toBeVisible();
     await expect(scene.locator('[data-doc]')).toHaveCount(0);
     await page.getByRole('button', { name: "Show your mother's letter" }).click();

@@ -43,6 +43,7 @@ export const ru: Record<string, string> = {
   'ui.settings': 'Настройки',
   'ui.sound': 'Звук',
   'ui.reduceMotion': 'Меньше анимации',
+  'ui.artCredit': 'Картинки созданы нейросетями и проверены вручную.',
   'ui.myStory': 'Моя история',
   'ui.evidence': 'Документы',
   'ui.close': 'Закрыть',

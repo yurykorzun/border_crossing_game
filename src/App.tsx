@@ -732,7 +732,7 @@ function Run({ s, dispatch, data, setData, onChoose, onRetry, onNext, onStartOve
         <>
           <div className={`scene scene-${CHECKPOINTS[sceneAt]} ${data.settings.reduceMotion ? 'still' : ''}`}>
             <div className="officer">
-              <CheckpointScene checkpoint={CHECKPOINTS[sceneAt]} character={s.character} state={sceneState} />
+              <CheckpointScene checkpoint={CHECKPOINTS[sceneAt]} state={sceneState} />
               <span className="mono officer-label" aria-hidden>{officerLabel(s)}</span>
             </div>
             <div className="flicker" aria-hidden />
@@ -855,7 +855,6 @@ function Queue({ next, s, still, readBefore, onRead, shown, setShown, onDone, on
   next: number; s: RunState; still: boolean; readBefore: ReadonlySet<string>; onRead: (key: string) => void;
   shown: number; setShown: (n: number) => void; onDone: () => void; onTurnBack?: () => void;
 }) {
-  const character = s.character;
   const beats = queueBeats(next, s);
   const done = shown >= beats.length;
   const seen = beats.slice(0, shown);
@@ -867,9 +866,9 @@ function Queue({ next, s, still, readBefore, onRead, shown, setShown, onDone, on
   const skipTo = fresh === -1 ? beats.length : fresh + 1;
   const canSkip = !done && readBefore.has(current.key) && skipTo > shown + 1;
   // In the passport queue the booth light turns green on the clerk's "Next.".
-  const art = next === 0 ? <QueueScene light={seen.some((b) => b.light === 'green') ? 'green' : 'red'} character={character} />
-    : next === 1 ? <CustomsQueueScene character={character} />
-    : <InterviewQueueScene character={character} />;
+  const art = next === 0 ? <QueueScene light={seen.some((b) => b.light === 'green') ? 'green' : 'red'} />
+    : next === 1 ? <CustomsQueueScene />
+    : <InterviewQueueScene />;
 
   return (
     <>
@@ -1098,10 +1097,10 @@ export function Ending({ s, onChoose, onRetry, onNext }: {
           <div className="ending-scene">
             {/* Departure leaves for a flight, so its home endings show the plane, not the ward. */}
             {ending === 'turnedBack' ? <BorderPost closed />
-              : text === 'missedBus' ? <EmptyStop medicine={s.medicine} character={s.character} />
-              : ending === 'tooLate' ? <NightBus medicine={s.medicine} character={s.character} airport={s.level === 'departure'} />
+              : text === 'missedBus' ? <EmptyStop medicine={s.medicine} />
+              : ending === 'tooLate' ? <NightBus medicine={s.medicine} />
               : s.level === 'departure' ? <PlaneWindow />
-              : <Ward character={s.character} />}
+              : <Ward />}
           </div>
           <p className="epilogue">{t(endingBody(s, text))}</p>
         </div>
