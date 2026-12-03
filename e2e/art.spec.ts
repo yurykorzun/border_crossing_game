@@ -9,8 +9,11 @@ import { openReturning, pickArrival } from './returning';
 
 // The pixel art (src/ui/art, inline SVG): drawn in code, so it adds no requests and little weight.
 
-// JS gzip before the art pass was 87.4 kB (vite build, 2026-11-09); the art may add at most 40 kB.
-const JS_GZIP_BUDGET = 87.4 * 1024 + 40 * 1024;
+// JS gzip before the art pass was 87.4 kB (vite build, 2026-11-09) and the art was allowed 40 kB more,
+// so the old limit was about 127.4 kB. Raised to 160 kB on 2026-12-03 (Yury's call) because the start
+// menu, the language picker and the image scenes all add English code and only 0.5 kB was left.
+// It only has to catch accidents, such as a library pulled in by mistake.
+const JS_GZIP_BUDGET = 160 * 1024;
 
 test('portraits on the traveler cards and in My story, the queue scene, and no request leaves the origin', async ({ page, baseURL }) => {
   const errors: string[] = [];
