@@ -9,8 +9,24 @@
 // sentence can say «Попросить его позвонить маме» with the same var English uses.
 
 import { en } from './en';
+import { pseudoTable } from './pseudo';
 
 export type Locale = 'en' | 'ru';
+/** The languages the picker offers, in its order. */
+export const LOCALE_IDS: readonly Locale[] = ['en', 'ru'];
+export const isLocale = (x: unknown): x is Locale => LOCALE_IDS.includes(x as Locale);
+
+/**
+ * The first of the browser's languages the game has, by its language part (`ru-RU` gives
+ * `ru`), else English: a first visit opens in the player's own language.
+ */
+export function pickLocale(languages: readonly string[]): Locale {
+  for (const tag of languages) {
+    const l = tag.toLowerCase().split('-')[0];
+    if (isLocale(l)) return l;
+  }
+  return 'en';
+}
 /**
  * The loaded tables. English is bundled. Russian is its own chunk, loaded by setLocale('ru'),
  * because it is about 25 kB gzip that an English player never reads (border_crossing_game-cmb.6).
@@ -34,10 +50,24 @@ export async function setLocale(l: Locale): Promise<void> {
     if (wanted !== l) return;
   }
   locale = l;
+  pseudo = undefined;
   scope = undefined;
   if (typeof document !== 'undefined') document.documentElement.lang = l;
 }
 export const getLocale = () => locale;
+
+/**
+ * The pseudo-locale (src/i18n/pseudo.ts), for dev and tests only: English, about 40% longer and
+ * accented, to catch text that does not fit. It is never offered or saved, and choosing a
+ * language turns it off.
+ */
+let pseudo: Record<string, string> | undefined;
+export function setPseudo(): void {
+  pseudo = pseudoTable(en);
+  locale = 'en';
+  wanted = 'en';
+  scope = undefined;
+}
 
 /**
  * The level being played, whose own wording t() prefers: `departure:ui.goal` over
@@ -142,7 +172,7 @@ let scope: Map<string, Found> | undefined;
  */
 function lookup(key: string, n: number | undefined): Found | undefined {
   if (!scope) {
-    const name = `${locale}|${story ?? ''}`;
+    const name = `${pseudo ? 'pseudo' : locale}|${story ?? ''}`;
     scope = found.get(name);
     if (!scope) found.set(name, (scope = new Map()));
   }
@@ -151,7 +181,7 @@ function lookup(key: string, n: number | undefined): Found | undefined {
   const hit = byKey.get(id);
   if (hit) return hit;
   const told = story ? `${story}:${key}` : undefined;
-  const table = LOCALES[locale] ?? en;
+  const table = pseudo ?? LOCALES[locale] ?? en;
   let s: string | undefined = (told && (table[told] ?? en[told])) || (table[key] ?? en[key]);
   if (s === undefined) {
     // No count (a line saved before its key became plural) reads the #other form.

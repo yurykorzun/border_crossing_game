@@ -41,6 +41,7 @@ export const ru: Record<string, string> = {
   'ui.progressCount': '{step} / {total}',
   'ui.progress': '{count} · {name}',
   'ui.settings': 'Настройки',
+  'ui.language': 'Язык',
   'ui.sound': 'Звук',
   'ui.reduceMotion': 'Меньше анимации',
   'ui.artCredit': 'Картинки созданы нейросетями и проверены вручную.',

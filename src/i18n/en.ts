@@ -48,6 +48,8 @@ export const en: Record<string, string> = {
   'ui.progressCount': '{step} / {total}',
   'ui.progress': '{count} · {name}',
   'ui.settings': 'Settings',
+  // The name of the language buttons' group, for screen readers (Languages in src/App.tsx).
+  'ui.language': 'Language',
   'ui.sound': 'Sound',
   'ui.reduceMotion': 'Reduce motion',
   // Under Settings: the AI disclosure the FLUX licence asks for (2.e, 40z).

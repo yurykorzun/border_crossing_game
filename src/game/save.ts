@@ -6,11 +6,19 @@ import type { AnswerLabel, CarriedClaim, CarriedFile, Declaration, EndingId, Lev
 import { CHECKPOINTS, LATER_IDS } from './types';
 import { DEFAULT_LEVEL, isLevelId } from './content/levels';
 import { EVIDENCE_IDS } from './content/world';
+import { isLocale } from '../i18n';
+import type { Locale } from '../i18n';
 
 export interface Settings {
   reduceWait: boolean;
   reduceMotion: boolean;
   sound: boolean;
+  /**
+   * The language the player picked on the title or in Settings. Unset until they pick one,
+   * and in saves from before the picker: the game then follows the browser's languages
+   * (pickLocale() in src/i18n/index.ts).
+   */
+  locale?: Locale;
 }
 
 export interface SaveData {
@@ -116,6 +124,12 @@ export const freshSave = (): SaveData => ({
   settings: { reduceWait: false, reduceMotion: false, sound: true },
 });
 
+/** Saved settings over the defaults. A language the game does not have is dropped, so it follows the browser. */
+function loadSettings(base: Settings, saved: Partial<Settings> | undefined): Settings {
+  const { locale, ...rest } = { ...base, ...(saved ?? {}) };
+  return isLocale(locale) ? { ...rest, locale } : rest;
+}
+
 export function load(store: Store): SaveData {
   try {
     const raw = store.get(SAVE_KEY);
@@ -132,7 +146,7 @@ export function load(store: Store): SaveData {
       file: loadFile(data.file),
       beatsSeen: isList(data.beatsSeen) ? data.beatsSeen : [],
       explained: isList(data.explained) ? data.explained : [],
-      settings: { ...base.settings, ...(data.settings ?? {}) },
+      settings: loadSettings(base.settings, data.settings),
     };
   } catch {
     return freshSave();

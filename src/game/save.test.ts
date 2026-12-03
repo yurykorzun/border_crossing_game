@@ -74,3 +74,25 @@ describe('New crossing', () => {
     expect(data.settings).toEqual(saved().settings);
   });
 });
+
+describe('the chosen language', () => {
+  it('keeps the language through a save and load', () => {
+    const store = memoryStore();
+    save(store, { ...freshSave(), settings: { ...freshSave().settings, locale: 'ru' } });
+    expect(load(store).settings.locale).toBe('ru');
+  });
+
+  it('leaves it unset in a save from before the picker, so the browser languages decide', () => {
+    const store = memoryStore();
+    store.set(SAVE_KEY, JSON.stringify({ v: SAVE_VERSION, run: null, endingsSeen: [], settings: { reduceWait: true, reduceMotion: false, sound: true } }));
+    const data = load(store);
+    expect(data.settings.locale).toBeUndefined();
+    expect(data.settings.reduceWait).toBe(true);
+  });
+
+  it('drops a language the game does not have', () => {
+    const store = memoryStore();
+    store.set(SAVE_KEY, JSON.stringify({ ...freshSave(), settings: { ...freshSave().settings, locale: 'de' } }));
+    expect('locale' in load(store).settings).toBe(false);
+  });
+});
