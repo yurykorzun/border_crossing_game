@@ -4,6 +4,9 @@
 // `#many`, `#other`): t(key, { n }) picks the form with Intl.PluralRules and falls
 // back to `#other`, because Russian has three forms where English has two.
 // Vars named `contact`, `contactMine`, `card`, `cardShort`, `cardThe`, `cardLabel`, `fact`, `claim`, `said`, `desk`, `deskAt`, `event` hold ids and are translated too.
+// Russian puts those words in a grammatical case: `{contact@dat}` reads the key's
+// `@dat` form (`contact.mother@dat`, «маме») and falls back to the key itself, so a
+// sentence can say «Попросить его позвонить маме» with the same var English uses.
 
 import { en } from './en';
 import { ru } from './ru';
@@ -141,7 +144,7 @@ function lookup(key: string, n: number | undefined): Found | undefined {
     s = (told && form(told)) || form(key);
   }
   if (s === undefined) return undefined;
-  const f = { text: s, filled: /\{\w+\}/.test(s) };
+  const f = { text: s, filled: /\{\w+(?:@\w+)?\}/.test(s) };
   byKey.set(id, f);
   return f;
 }
@@ -154,10 +157,13 @@ export function t(key: string, vars: Record<string, string | number> = {}): stri
   const f = lookup(key, typeof vars.n === 'number' ? vars.n : undefined);
   if (f === undefined) throw new Error(`missing text: ${key}`);
   if (!f.filled) return f.text;
-  return f.text.replace(/\{(\w+)\}/g, (_, name: string) => {
+  return f.text.replace(/\{(\w+)(?:@(\w+))?\}/g, (whole: string, name: string, form: string | undefined) => {
     const v = vars[name];
-    if (v === undefined) return `{${name}}`;
+    if (v === undefined) return whole;
     const idKey = ID_VARS[name];
-    return idKey ? t(idKey(String(v))) : String(v);
+    if (!idKey) return String(v);
+    const key = idKey(String(v));
+    // A case form lives in the current locale's table only; English has none.
+    return (form && LOCALES[locale][`${key}@${form}`]) || t(key);
   });
 }
