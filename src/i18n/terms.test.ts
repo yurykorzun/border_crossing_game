@@ -211,8 +211,15 @@ const CONTEXT_WORDS = new Set([
   'Arrival', 'Departure',
 ]);
 
-/** A word's stem, so «сумке-холодильнике» and «сумку-холодильник» both carry «сумк» and «холодильник». */
-const ruStem = (w: string) => w.replace(/[аеёиоуыэюяйь]+$/i, '');
+/**
+ * A word's stem, so «сумке-холодильнике» and «сумку-холодильник» both carry «сумк» and «холодильник».
+ * It keeps at least three letters (or the whole short word), because a stem cut to «Ил» from «Илья»
+ * would check nothing: «Илью» keeps «Иль».
+ */
+const ruStem = (w: string) => {
+  const cut = w.replace(/[аеёиоуыэюяйь]+$/i, '');
+  return cut.length >= 3 ? cut : w.slice(0, 3);
+};
 
 /**
  * Where English names a glossary term, the Russian twin must name it as the glossary spells
@@ -224,7 +231,7 @@ function twinDrift(enTable: Record<string, string>, ruTable: Record<string, stri
     if (CONTEXT_WORDS.has(row.en) || row.en.includes('{') || row.ru.includes('{')) continue;
     const term = row.en.replace(/\(.*?\)/g, '').trim();
     const named = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
-    const stems = row.ru.split(/[\s,-]+/).map(ruStem).filter((s) => s.length >= 3).map((s) => s.toLowerCase());
+    const stems = row.ru.split(/[\s,-]+/).map(ruStem).filter(Boolean).map((s) => s.toLowerCase());
     for (const [k, v] of Object.entries(enTable))
       if (ruTable[k] !== undefined && named.test(v) && !stems.every((s) => ruTable[k].toLowerCase().includes(s)))
         out.push(`${k}: "${ruTable[k]}" does not name ${row.en} as «${row.ru}»`);
@@ -273,6 +280,8 @@ describe('Russian terms', () => {
   it.each([
     ['enc.c_medicine.q', '«Что в сумке-холодилнике?»', 'cool bag'],
     ['ev.employerLetter.label', 'Письмо с работы', 'Employer letter'],
+    // A short name keeps a stem of its own, so its misspelling fails too.
+    ['msg.0.1.lena', 'Не упоминай Иллю. Его уже допрашивали из-за того сбора.', 'Ilya'],
   ])('flags %s spelt %j', (key, value, term) => {
     expect(twinDrift(en, { ...ru, [key]: value }).join('; ')).toContain(`${key}: "${value}" does not name ${term}`);
   });
