@@ -110,7 +110,10 @@ export function ScrutinyContent({ s }: { s: RunState }) {
   );
 }
 
-/** The settings toggles, then Start over when a run is going: it drops the run and keeps endings and settings (startOver() in src/game/save.ts). */
+/**
+ * The settings toggles, then Start over when a run is going: it drops the run and keeps endings
+ * and settings (startOver() in src/game/save.ts). Last, the line that says the pictures are AI made.
+ */
 export function SettingsContent({ settings, onChange, onStartOver }: { settings: Settings; onChange: (next: Settings) => void; onStartOver?: () => void }) {
   const row = (key: keyof Settings, label: string) => (
     <label className="setting">
@@ -129,6 +132,7 @@ export function SettingsContent({ settings, onChange, onStartOver }: { settings:
           <p className="muted">{t('ui.startOverNote')}</p>
         </div>
       )}
+      <p className="muted art-credit">{t('ui.artCredit')}</p>
     </div>
   );
 }

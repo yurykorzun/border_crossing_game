@@ -623,6 +623,7 @@ p { margin: 0 0 var(--gap); }
 .start-over { margin-top: 16px; }
 .start-over-button { width: 100%; justify-content: center; font-weight: 600; border: 1px solid var(--ink); }
 .start-over p { margin: 8px 0 0; font-size: var(--text-small); }
+.art-credit { margin: 16px 0 0; font-size: var(--text-small); }
 
 /* ── Bottom sheet on <dialog> */
 .sheet {
@@ -688,6 +689,20 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 /* ── Pixel art (src/ui/art): coarse grids of cells in the tokens above, scaled up crisp */
 .art { display: block; }
 .pixel { image-rendering: pixelated; shape-rendering: crispEdges; }
+/* The generated pictures (SceneImage, public/art/): the frame is the picture's own shape, at
+   least as wide and as tall as the box (cover), placed so its --fx/--fy point sits at the same
+   point of the box, like object-position. An SVG layer stretched over the frame stays on the
+   picture whatever the crop. */
+.scene-image { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+.scene-frame {
+  position: absolute;
+  left: var(--fx);
+  top: var(--fy);
+  width: max(100cqw, 100cqh * var(--ar));
+  aspect-ratio: var(--ar);
+  translate: calc(-1 * var(--fx)) calc(-1 * var(--fy));
+}
+.scene-frame > img, .scene-frame > .art-layer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .art-frame { fill: #fbf8f1; }
 .art-photo-bg { fill: var(--photo-bg); }
 .art-skin { fill: var(--skin); }
@@ -696,77 +711,27 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .art-hair-mark { fill: var(--hair-mark); }
 .art-stubble { fill: var(--stubble); }
 .art-amber { fill: var(--amber-dark); }
-.art-crowd { fill: var(--bg-2); }
 .art-coat-lena { fill: var(--coat-lena); }
 .art-coat-mark { fill: var(--coat-mark); }
 .art-collar { fill: var(--paper); }
 .art-ink { fill: var(--ink); }
 .art-stamp { opacity: 0.75; }
 .art-stamp-ink { fill: var(--danger-paper); }
-.art-wall { fill: var(--wall); }
-.art-floor { fill: var(--floor); }
-.art-skirting { fill: var(--bg-2); }
-.art-booth { fill: var(--booth); }
-.art-booth-panel { fill: var(--bg-2); }
-.art-counter { fill: var(--bg-2); }
-.art-officer { fill: var(--officer); }
-.art-glass { fill: var(--glass); fill-opacity: 0.22; }
-/* Warm amber light on the glass. */
-.art-glare { fill: var(--amber-dark); opacity: 0.18; }
+/* Drawn over the pictures: the passport queue's booth light, and what changes at the counter (CheckpointScene). */
 .booth-light { fill: var(--light-red); }
 .booth-light.go { fill: var(--light-green); }
-.art-passenger { fill: var(--officer); opacity: 0.9; }
-.art-bag { fill: var(--amber-paper); }
-.art-rope { fill: var(--danger-paper); }
-.art-post { fill: var(--muted); }
-.art-passport { fill: var(--passport); }
-.art-passport-edge { fill: var(--paper-2); }
-.art-emblem { fill: var(--amber-dark); }
-/* Scenes (CheckpointScene, JourneyScenes, the later queues): same muted greens and greys, amber for lamps and lit windows. */
-.art-lamp { fill: var(--amber-dark); }
-.art-lamp-wash { fill: var(--amber-dark); opacity: 0.14; }
-.art-window-lit { fill: var(--amber-dark); }
-.art-desk { fill: #4a554f; }
-.art-wall-customs { fill: #5a6357; }
-.art-wall-interview { fill: #4f5a62; }
-.art-door { fill: #3b4641; }
-.art-steel { fill: #9aa59f; }
-.art-steel-edge { fill: #6f7a74; }
-.art-steel-leg { fill: #6f7a74; }
+.art-officer { fill: var(--officer); }
 .art-bag-open { fill: var(--amber-paper); }
 .art-bag-lining { fill: #2a2420; }
-.art-box { fill: var(--paper); }
-.art-box-band { fill: #5f8a6a; }
 .art-paper { fill: var(--paper); }
 .art-paper-shade { fill: var(--paper-2); }
-.art-table { fill: #5b4a3a; }
-.art-table-edge { fill: #3f342a; }
-.art-night { fill: #1f2a30; }
-.art-night-low { fill: #2a363a; }
-.art-dusk-1 { fill: #3d4a55; }
-.art-dusk-2 { fill: #586570; }
-.art-dusk-3 { fill: #8a7a62; }
-.art-hill { fill: #33403b; }
-.art-snow { fill: #dfe6e8; }
-.art-snow-shade { fill: #b9c4c4; }
-.art-barrier { fill: var(--paper); }
-.art-barrier-band { fill: var(--danger-paper); }
-.art-car { fill: #2b302d; }
-.art-glass-solid { fill: var(--glass); }
-.art-mug { fill: #6f8a7a; }
-.art-steam { fill: #c5cec9; opacity: 0.6; }
-.art-cabinet { fill: #6b7670; }
-.art-hospital { fill: #3a4640; }
-.art-rain { fill: var(--glass); opacity: 0.55; }
-.art-seat { fill: #34403a; }
-.art-seat-edge { fill: #4a5650; }
 
 /* ── Ending */
 .ending { overflow-y: auto; }
 /* Sticky at the bottom of the scrolling ending, so Play again stays in view on the longest card (pfi.9). */
 .ending .controls { margin-top: auto; position: sticky; bottom: 0; background: var(--bg); padding-top: 4px; }
-/* The arrival scene under the ending's name: the picture, a short strip cropped from the
-   bottom (the art is anchored there), then one paragraph. */
+/* The arrival scene under the ending's name: a short strip of the picture around its focus
+   (JourneyScenes), then one paragraph. */
 .ending-scene {
   position: relative;
   height: 104px;

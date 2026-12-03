@@ -111,7 +111,7 @@ for (const [id, own, other] of [['lena', 'Ilya', 'Tom'], ['mark', 'Tom', 'Ilya']
 
     // 5. A tap on the message works too: the clerk's "Next." replaces it, and the booth
     // light changes, red to green.
-    const light = scene.locator('svg.queue-art .booth-light');
+    const light = scene.locator('.queue-art .booth-light');
     const fill = () => light.evaluate((el) => getComputedStyle(el).fill);
     await expect(light).toHaveAttribute('data-light', 'red');
     const red = await fill();
@@ -159,8 +159,10 @@ test('a whole Mark run never shows Ilya, and each queue ends in its own button',
       seenGo.push(label);
       // Only the passport queue offers to leave it (canTurnBack() in src/game/engine.ts).
       await expect(page.locator('main.run .controls button.turn-back'), label).toHaveCount(seenGo.length === 1 ? 1 : 0);
-      // Every queue is a drawn scene, not a blank panel.
-      await expect(page.locator('main.run .queue-scene svg.queue-art'), label).toBeVisible();
+      // Every queue is its own picture, not a blank panel.
+      const art = ['queue', 'customsqueue', 'interviewqueue'][seenGo.length - 1];
+      await expect(page.locator('main.run .queue-scene .queue-art'), label).toBeVisible();
+      await expect(page.locator('main.run .queue-scene .queue-art img'), label).toHaveAttribute('src', new RegExp(`/art/${art}\\.webp$`));
     }
     await option.click();
   }

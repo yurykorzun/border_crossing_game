@@ -1,0 +1,19 @@
+{
+  "picked_by": "Yury, 2026-12-03",
+  "menu": "menu_4.png",
+  "traveler": "traveler_1.png",
+  "turnedback": "turnedback_q1.png (Qwen-Image-Edit-2511 edit of traveler_1, seed 1)",
+  "preparation": "preparation_3.png",
+  "booth": "booth_3.png",
+  "customs": "customs_4.png",
+  "interview": "interview_3.png",
+  "queue": "queue_2.png",
+  "customsqueue": "customsqueue_4.png",
+  "interviewqueue": "interviewqueue_3.png",
+  "stop": "stop_3.png",
+  "stopempty": "stopempty_3.png",
+  "bus": "bus_2.png",
+  "busempty": "busempty_2.png",
+  "ward": "ward_1.png",
+  "plane": "plane_2.png"
+}

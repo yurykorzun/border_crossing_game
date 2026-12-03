@@ -7,7 +7,8 @@ import { ru } from '../src/i18n/ru';
 import { CHARACTERS, CHARACTER_IDS } from '../src/game/content/world';
 import { openReturning, pickArrival } from './returning';
 
-// The pixel art (src/ui/art, inline SVG): drawn in code, so it adds no requests and little weight.
+// The art (src/ui/art): portraits and icons are pixel art drawn in code, and the scenes are
+// generated pictures served from this origin (public/art/), so nothing loads from elsewhere.
 
 // JS gzip before the art pass was 87.4 kB (vite build, 2026-11-09) and the art was allowed 40 kB more,
 // so the old limit was about 127.4 kB. Raised to 160 kB on 2026-12-03 (Yury's call) because the start
@@ -41,9 +42,10 @@ test('portraits on the traveler cards and in My story, the queue scene, and no r
   await page.locator('.documents-step .controls button.primary').click();
   await page.locator('.begin-step .controls button.primary').click();
 
-  // The passport queue is a drawn scene with the booth and its light.
-  const scene = page.locator('main.run .scene svg.queue-art');
+  // The passport queue is a picture with the booth light drawn over it.
+  const scene = page.locator('main.run .scene .queue-art');
   await expect(scene).toBeVisible();
+  await expect(scene.locator('img')).toHaveAttribute('src', /\/art\/queue\.webp$/);
   await expect(scene.locator('.booth-light')).toHaveCount(1);
 
   // My story shows the traveler's photo, small.
@@ -51,11 +53,12 @@ test('portraits on the traveler cards and in My story, the queue scene, and no r
   await expect(page.getByRole('dialog').locator('svg.portrait-art')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 
-  // Walk up to the booth: the officer is a silhouette behind the glass.
+  // Walk up to the booth: the clerk behind the glass, in the booth picture.
   const button = page.locator('main.run .controls button.primary');
   while ((await button.innerText()).trim() !== 'Approach the booth') await button.click();
   await button.click();
-  await expect(page.locator('main.run .officer svg.checkpoint-art g.officer-art')).toBeVisible();
+  await expect(page.locator('main.run .officer .checkpoint-art img')).toHaveAttribute('src', /\/art\/booth\.webp$/);
+  await expect(page.locator('main.run .officer .checkpoint-art')).toBeVisible();
 
   const origin = new URL(baseURL!).origin;
   const foreign = requests.filter((u) => !u.startsWith('data:') && new URL(u).origin !== origin);

@@ -50,6 +50,8 @@ export const en: Record<string, string> = {
   'ui.settings': 'Settings',
   'ui.sound': 'Sound',
   'ui.reduceMotion': 'Reduce motion',
+  // Under Settings: the AI disclosure the FLUX licence asks for (2.e, 40z).
+  'ui.artCredit': 'The pictures were made with AI image models and checked by hand.',
   'ui.myStory': 'My story',
   'ui.evidence': 'Evidence',
   'ui.close': 'Close',

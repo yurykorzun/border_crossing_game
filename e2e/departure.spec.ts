@@ -113,7 +113,7 @@ test('Departure says you cross by land to a flight, from the level list to an en
   await expect(page.locator('.documents-step .prep-message')).toContainText(en['departure:msg.prep']);
   await packAndTurnBack(page, 3);
   await expect(page.locator('.ending-card h1')).not.toHaveText(/Home in time|hospital/i);
-  await expect(page.locator('.ending-card .ending-scene svg')).not.toHaveAttribute('aria-label', /hospital/i);
+  await expect(page.locator('.ending-card .ending-scene [role="img"]')).not.toHaveAttribute('aria-label', /hospital/i);
   expect(errors).toEqual([]);
 });
 

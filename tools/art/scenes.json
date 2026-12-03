@@ -1,0 +1,104 @@
+{
+  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json).",
+  "style": "Pixel art game scene, low resolution, chunky visible pixels, limited palette of muted green-greys, cream and one warm amber light, quiet uneasy mood, painterly shading, fictional country. Absolutely no text, letters, numbers, signs, logos or flags anywhere.",
+  "webp": { "quality": 80, "tallWidth": 720, "wideWidth": 1080 },
+  "scenes": {
+    "menu": {
+      "model": "flux3",
+      "prompt": "Tall vertical view of a lonely border crossing at night in light snow, seen from the road: a striped barrier, a small concrete booth with one warm amber lit window, a tall lamp post, dark pine forest and hills behind, empty sky above for a title, snow on the ground in the foreground.",
+      "width": 768, "height": 1664, "seed": 4,
+      "out": { "width": 720, "height": 1560 }
+    },
+    "traveler": {
+      "model": "flux3",
+      "prompt": "Wide view of a small border post at dusk in snow: a lowered striped barrier across the road, a concrete booth with two warm lit windows, a lamp post, one parked car waiting, low hills, cold blue-green sky.",
+      "width": 1536, "height": 528, "seed": 1,
+      "out": { "width": 1080, "height": 371 }
+    },
+    "turnedback": {
+      "model": "qwen-edit",
+      "source": "traveler",
+      "prompt": "Change only the time and the mood: it is now deep night and the post is closed. All booth windows are dark, no warm light inside. The parked car is gone and the road is empty. One cold pale lamp, light snow falling, darker blue-green sky. Keep everything else exactly the same: same booth, same striped barrier lowered across the road, same lamp post, same hills, same pixel art style.",
+      "width": 1536, "height": 528, "seed": 1,
+      "out": { "width": 1080, "height": 371 }
+    },
+    "preparation": {
+      "model": "flux3",
+      "prompt": "Wide interior: a small desk with a stack of papers, a passport and a mug under an amber desk lamp, beside a dark window with snow falling outside, a grey filing cabinet, night.",
+      "width": 1536, "height": 384, "seed": 3,
+      "out": { "width": 1080, "height": 270 }
+    },
+    "booth": {
+      "model": "flux3",
+      "prompt": "View from the traveler's side of a passport control counter at night. A tired middle-aged border officer sits behind a thick glass window, face half in shadow, lit from one small amber desk lamp. On the counter: a closed dark passport with a plain cover and a form. Cold fluorescent strip light above, dark empty hall behind.",
+      "width": 768, "height": 848, "seed": 3,
+      "out": { "width": 720, "height": 795 }
+    },
+    "customs": {
+      "model": "flux3",
+      "prompt": "View from the traveler's side of a customs inspection counter at night: a small cardboard medicine box and an open bag on a scratched steel table under an amber lamp, a customs officer in a grey-green uniform walking away toward a back door in the dim hall.",
+      "width": 768, "height": 848, "seed": 4,
+      "out": { "width": 720, "height": 795 }
+    },
+    "interview": {
+      "model": "flux3",
+      "prompt": "View from the traveler's side of a small bare interview room at night: a security officer in a grey-green uniform seated at a metal table with one sheet of paper and a pen, a single amber lamp, grey walls, a closed door, a heavy silence.",
+      "width": 768, "height": 848, "seed": 3,
+      "out": { "width": 720, "height": 795 }
+    },
+    "queue": {
+      "model": "flux3",
+      "prompt": "A short night queue in a passport control hall seen from behind the travelers: three tired people with bags between rope posts, a row of glass booths ahead with one booth light glowing amber, cold fluorescent ceiling, worn tiled floor.",
+      "width": 832, "height": 784, "seed": 2,
+      "out": { "width": 1080, "height": 1018 }
+    },
+    "customsqueue": {
+      "model": "flux3",
+      "prompt": "A short night queue at a customs hall seen from behind: two travelers with suitcases waiting at a long steel inspection table, an officer opening a bag under an amber lamp, cold ceiling lights.",
+      "width": 832, "height": 784, "seed": 4,
+      "out": { "width": 1080, "height": 1018 }
+    },
+    "interviewqueue": {
+      "model": "flux3",
+      "prompt": "A narrow night corridor with a bench where one traveler waits alone, a closed door at the end with a thin line of amber light under it, cold fluorescent light, worn linoleum floor.",
+      "width": 832, "height": 784, "seed": 3,
+      "out": { "width": 1080, "height": 1018 }
+    },
+    "stop": {
+      "model": "flux3",
+      "prompt": "Wide view of an empty bus stop at night after the last bus has gone, a shelter with one flickering amber light, wet road, snow turning to rain, a small medicine box left on the bench.",
+      "width": 1280, "height": 608, "seed": 3,
+      "out": { "width": 1080, "height": 513 }
+    },
+    "stopempty": {
+      "model": "flux3",
+      "prompt": "Wide view of an empty bus stop at night after the last bus has gone, a shelter with one flickering amber light, wet road, snow turning to rain, nobody there.",
+      "width": 1280, "height": 608, "seed": 3,
+      "out": { "width": 1080, "height": 513 }
+    },
+    "bus": {
+      "model": "flux3",
+      "prompt": "Wide view inside a dark night bus: a hand on the knee holding a small medicine box, the rainy window showing the lights of a hospital far away, amber reading light above.",
+      "width": 1280, "height": 608, "seed": 2,
+      "out": { "width": 1080, "height": 513 }
+    },
+    "busempty": {
+      "model": "flux3",
+      "prompt": "Wide view inside a dark night bus: empty hands resting on the knee, the rainy window showing the lights of a hospital far away, amber reading light above.",
+      "width": 1280, "height": 608, "seed": 2,
+      "out": { "width": 1080, "height": 513 }
+    },
+    "ward": {
+      "model": "flux3",
+      "prompt": "Wide view of a quiet hospital ward at night: an old man asleep in a bed, a chair pulled up beside it with a coat over it, a small amber bedside lamp, a window with snow outside.",
+      "width": 1280, "height": 608, "seed": 1,
+      "out": { "width": 1080, "height": 513 }
+    },
+    "plane": {
+      "model": "flux3",
+      "prompt": "Wide view through an airplane window at night: a wing tip light, the dark ground below with scattered warm town lights, a tired reflection in the glass.",
+      "width": 1280, "height": 608, "seed": 2,
+      "out": { "width": 1080, "height": 513 }
+    }
+  }
+}
