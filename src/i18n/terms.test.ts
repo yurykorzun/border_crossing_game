@@ -1,10 +1,10 @@
 // The term rules from the proofreading pass (docs/research/2026-11-09-proofreading.md),
 // locked so new content cannot drift: hours not time, Scrutiny n/3, one spelling per
 // name, no em dashes, every sentence starts with a capital, US spelling outside quoted speech.
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { en } from './en';
 import { ru } from './ru';
+import glossaryDoc from '../../docs/i18n/glossary-ru.md?raw';
 
 /** Short words like "mark", "mother" or "and" (or "letter", "your mother's letter"), inserted mid-sentence, so they may start lowercase. */
 const isFragment = (key: string) =>
@@ -179,7 +179,7 @@ function glossaryRows(markdown: string): GlossaryRow[] {
   return rows;
 }
 
-const GLOSSARY = glossaryRows(readFileSync(new URL('../../docs/i18n/glossary-ru.md', import.meta.url), 'utf8'));
+const GLOSSARY = glossaryRows(glossaryDoc);
 
 /** A Russian word on its own, since \b does not see Cyrillic letters. */
 const ruWord = (w: string) => new RegExp(`(?<![а-яёА-ЯЁ])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![а-яёА-ЯЁ])`, 'i');
