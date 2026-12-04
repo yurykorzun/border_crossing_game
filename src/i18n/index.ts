@@ -145,6 +145,11 @@ export function pluralText(table: Record<string, string>, loc: string, key: stri
   return table[`${key}#${category(loc, n)}`] ?? table[`${key}#other`];
 }
 
+/** The text with its first letter capitalised, for a mid-sentence contact name ("your mother") shown on its own. */
+export function capitalize(text: string): string {
+  return text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
+}
+
 /** "A", "A and B", "A, B and C". */
 export function andList(items: readonly string[]): string {
   return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${t('ui.and')} ${items[items.length - 1]}`;

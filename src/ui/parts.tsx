@@ -3,7 +3,7 @@
 
 import { Fragment, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
-import { andList, own, t, tn } from '../i18n';
+import { andList, capitalize, own, t, tn } from '../i18n';
 import { deskOf, factIds, factTier, inspectionIssue, inspectionReason, loggedAt, shownCheckpoint, travelOf, speakerOf } from '../game/engine';
 import type { Option } from '../game/engine';
 import { SEPARATOR, changeText, consequence } from '../game/consequence';
@@ -223,7 +223,8 @@ export function StoryContent({ s, messages = messagesSoFar(s) }: { s: RunState; 
         <ul className="people">
           {ch.contacts.map((c) => (
             <li key={c} className={s.exposed.includes(c) ? 'exposed' : ''}>
-              <span>{t(`contact.${c}`)}</span>
+              {/* contact.<id> is the mid-sentence form ("your mother"), so the list capitalises it. */}
+              <span className="name">{capitalize(t(`contact.${c}`))}</span>
               {c === ch.protectedContact && <span className="tag">{t('ui.protected')}</span>}
               {s.exposed.includes(c) && <span className="tag risk">{t('ui.exposed')}</span>}
               <small>{t(`contact.${c}.note`)}</small>
