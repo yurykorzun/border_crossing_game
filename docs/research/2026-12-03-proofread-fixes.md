@@ -59,3 +59,40 @@ On the way out you carry your father's empty medicine box (enc.d_out.say.label),
 | departure:insp.s_medicine.withdraw.label | RU | Попросить вернуться назад с лекарствами | Попроситься обратно с пустой коробкой от лекарств |
 
 `src/game/departurebox.test.ts` plays Departure bot runs until one loses the box at s_medicine and checks these lines show in English and Russian.
+
+## More of the empty box on the way out (cmb.11)
+
+The rest of the s_medicine inspection, its cost line, the lost tag, the ending line and the supervisor's notes still talked about the medicine, the cool bag or the prescription on the way out. These overrides name the empty box instead. The withdraw reaction also walks you out of the hall, not to departures, because on Departure you are already leaving.
+
+| Key | Lang | Old (Arrival's line, shown on Departure) | New |
+|---|---|---|---|
+| departure:insp.s_medicine.q | EN | They hold the medicine for testing. | They hold the empty medicine box to check the label. |
+| departure:insp.s_medicine.q | RU | Лекарства задерживают для анализа. | Пустую коробку от лекарств задерживают, чтобы проверить этикетку. |
+| departure:insp.s_medicine.surrender.reaction | EN | You watch the cool bag go behind a door. | You watch the empty medicine box go behind a door. |
+| departure:insp.s_medicine.surrender.reaction | RU | Вы смотрите, как сумка-холодильник исчезает за дверью. | Вы смотрите, как пустая коробка от лекарств исчезает за дверью. |
+| departure:insp.s_medicine.wait.reaction | EN | They test the medicine, then the bag comes back. | They check the label, then the box comes back. |
+| departure:insp.s_medicine.wait.reaction | RU | Лекарства проверяют, потом сумку возвращают. | Этикетку проверяют, потом коробку возвращают. |
+| departure:insp.s_medicine.withdraw.reaction | EN | The cool bag comes back to you, and so does your passport. An officer walks you to departures. | The empty medicine box comes back to you, and so does your passport. An officer walks you out of the hall. |
+| departure:insp.s_medicine.withdraw.reaction | RU | Вам возвращают сумку-холодильник, а с ней и паспорт. Офицер провожает вас в зал выезда. | Вам возвращают пустую коробку от лекарств, а с ней и паспорт. Офицер провожает вас к выходу из зала. |
+| departure:ui.line.medicine | EN | Lose the medicine | Lose the empty medicine box |
+| departure:ui.line.medicine | RU | Лишиться лекарств | Лишиться пустой коробки от лекарств |
+| departure:ui.medicineLost | EN | Medicine lost | Medicine box lost |
+| departure:ui.medicineLost | RU | Лекарства изъяты | Коробка от лекарств изъята |
+| departure:ending.line.medicineLost.title | EN | The medicine stays at the border | The medicine box stays at the border |
+| departure:ending.line.medicineLost.title | RU | Лекарства остаются на границе | Коробка от лекарств остаётся на границе |
+| departure:supervisor.announce.medicine | EN | A supervisor checks the prescription. … | A supervisor checks the medicine box. … |
+| departure:supervisor.announce.medicine | RU | Начальница смены проверит рецепт. … | Начальница смены проверит коробку от лекарств. … |
+| departure:supervisor.announce.medicine.reopened | EN | A supervisor checks the prescription. New flag: {fact}. … | A supervisor checks the medicine box. New flag: {fact}. … |
+| departure:supervisor.announce.medicine.reopened | RU | Начальница смены проверит рецепт. Новая пометка: {fact}. … | Начальница смены проверит коробку от лекарств. Новая пометка: {fact}. … |
+| departure:supervisor.instead.medicine | EN | Scrutiny 3/3: she checks the prescription instead. | Scrutiny 3/3: she checks the medicine box instead. |
+| departure:supervisor.instead.medicine | RU | Внимание 3/3: вместо этого она проверяет рецепт. | Внимание 3/3: вместо этого она проверяет коробку от лекарств. |
+
+## Your address here, the RU siblings (cmb.11)
+
+The 30 agreed lines moved insp.issue.accommodation.reopened and supervisor.announce.accommodation to «ваш адрес здесь», matching the English "your address here". Their siblings still said «где вы остановитесь», so they move too.
+
+| Key | Lang | Old | New |
+|---|---|---|---|
+| insp.issue.accommodation | RU | Ещё не подтверждено: где вы остановитесь. | Ещё не подтверждено: ваш адрес здесь. |
+| insp.issue.accommodation.verified | RU | Уже проверено: где вы остановитесь. | Уже проверено: ваш адрес здесь. |
+| supervisor.instead.accommodation | RU | Внимание 3/3: вместо этого она проверяет, где вы остановитесь. | Внимание 3/3: вместо этого она проверяет ваш адрес здесь. |

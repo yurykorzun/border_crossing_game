@@ -1383,6 +1383,17 @@ export const en: Record<string, string> = {
   'departure:change.medicine': 'The empty medicine box is gone.',
   'departure:ui.medicineLostDesc': 'They kept the empty medicine box at the border. It does not come with you.',
   'departure:insp.s_medicine.withdraw.label': 'Ask to return with the empty medicine box',
+  // The rest of the s_medicine inspection and what comes after it, on the way out (cmb.11).
+  'departure:insp.s_medicine.q': 'They hold the empty medicine box to check the label.',
+  'departure:insp.s_medicine.surrender.reaction': 'You watch the empty medicine box go behind a door.',
+  'departure:insp.s_medicine.wait.reaction': 'They check the label, then the box comes back.',
+  'departure:insp.s_medicine.withdraw.reaction': 'The empty medicine box comes back to you, and so does your passport. An officer walks you out of the hall.',
+  'departure:ui.line.medicine': 'Lose the empty medicine box',
+  'departure:ui.medicineLost': 'Medicine box lost',
+  'departure:ending.line.medicineLost.title': 'The medicine box stays at the border',
+  'departure:supervisor.announce.medicine': 'A supervisor checks the medicine box. If it stays open with any scrutiny, she inspects you.',
+  'departure:supervisor.announce.medicine.reopened': 'A supervisor checks the medicine box. New flag: {fact}. If it stays open with any scrutiny, she inspects you.',
+  'departure:supervisor.instead.medicine': 'Scrutiny 3/3: she checks the medicine box instead.',
   'departure:ui.goal': 'Catch your flight',
   // The packing row for a purpose document, never "came back" (dap.51). It does not say "stayed"
   // either, because the desk's "Why so long?" (d_stay) asks the stay topic and takes no purpose document (azv.6).
