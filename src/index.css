@@ -498,6 +498,18 @@ p { margin: 0 0 var(--gap); }
   background: rgba(20, 25, 23, 0.72);
   color: #dfe5e1;
 }
+/* Russian labels run longer ("Начальница смены · Объявлено: Зачем вы вернулись"), and on two
+   lines the box covers the top of the scene and the supervisor under it. So in Russian the label
+   is a little smaller and stays on one line, cut with an ellipsis only when even that does not
+   fit (large text on a narrow phone). English keeps its size. */
+:lang(ru) .officer-label {
+  max-width: calc(100% - 16px);
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* The time budget (AffordLabel): on the scene's lower edge, right over the question. It sits in
    the scene's flow, so a scene that shrinks for a long card keeps the label whole, and with large
    text the label wraps to two lines and the scene stays tall enough to show them: the floor is
