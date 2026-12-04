@@ -180,7 +180,9 @@ p { margin: 0 0 var(--gap); }
 /* The language row (cmb.3): English and Русский side by side, each named in its own language. */
 .menu-language { min-height: var(--tap); flex: none; }
 .languages { display: flex; gap: 8px; }
-.languages .language { flex: 1; min-height: var(--tap); }
+.languages .language { flex: 1; min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+/* The flag before the name (cmb.8), with a thin edge so the Russian white stripe shows on the paper fill. */
+.language .flag { flex: none; width: 21px; height: 14px; box-shadow: 0 0 0 1px rgb(20 26 23 / 0.35); }
 .menu-language .language { background: rgb(20 26 23 / 0.55); }
 /* The current language: a paper fill, so it reads as chosen without relying on colour alone. */
 .languages .language[aria-pressed='true'] { background: var(--paper); border-color: var(--paper); color: var(--ink); }

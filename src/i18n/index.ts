@@ -17,17 +17,6 @@ export const LOCALE_IDS: readonly Locale[] = ['en', 'ru'];
 export const isLocale = (x: unknown): x is Locale => LOCALE_IDS.includes(x as Locale);
 
 /**
- * The first of the browser's languages the game has, by its language part (`ru-RU` gives
- * `ru`), else English: a first visit opens in the player's own language.
- */
-export function pickLocale(languages: readonly string[]): Locale {
-  for (const tag of languages) {
-    const l = tag.toLowerCase().split('-')[0];
-    if (isLocale(l)) return l;
-  }
-  return 'en';
-}
-/**
  * The loaded tables. English is bundled. Russian is its own chunk, loaded by setLocale('ru'),
  * because it is about 25 kB gzip that an English player never reads (border_crossing_game-cmb.6).
  */

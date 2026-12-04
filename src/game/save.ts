@@ -15,8 +15,7 @@ export interface Settings {
   sound: boolean;
   /**
    * The language the player picked on the title or in Settings. Unset until they pick one,
-   * and in saves from before the picker: the game then follows the browser's languages
-   * (pickLocale() in src/i18n/index.ts).
+   * and in saves from before the picker: the game then starts in English (src/main.tsx).
    */
   locale?: Locale;
 }

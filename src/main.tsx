@@ -6,7 +6,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css';
 import '@fontsource/ibm-plex-mono/cyrillic-400.css';
 import './index.css';
 import App from './App.tsx';
-import { isLocale, pickLocale, pseudoAllowed, setLocale, setPseudo } from './i18n';
+import { isLocale, pseudoAllowed, setLocale, setPseudo } from './i18n';
 import { browserStore, load } from './game/save';
 
 // Russian is a separate chunk (src/i18n/index.ts), so a Russian load waits for it and the
@@ -18,12 +18,12 @@ const render = () =>
     </StrictMode>,
   );
 // The language: `?lang=ru` or `?lang=en` for this visit, else the one picked on the title or
-// in Settings, else the first of the browser's languages the game has. `?lang=pseudo` is the
+// in Settings, else English, whatever the browser's languages are (cmb.8). `?lang=pseudo` is the
 // long-text check for dev and tests (src/i18n/pseudo.ts), ignored in the deployed game. A chunk
 // that fails to load (offline, never cached) leaves the game in English.
 const asked = new URLSearchParams(location.search).get('lang');
 const usePseudo = asked === 'pseudo' && pseudoAllowed(import.meta.env.DEV, navigator.webdriver);
-const locale = isLocale(asked) ? asked : (load(browserStore()).settings.locale ?? pickLocale(navigator.languages ?? []));
+const locale = isLocale(asked) ? asked : (load(browserStore()).settings.locale ?? 'en');
 if (usePseudo) setPseudo();
 if (!usePseudo && locale !== 'en') setLocale(locale).then(render, render);
 else render();
