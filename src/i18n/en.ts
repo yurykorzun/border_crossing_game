@@ -1386,6 +1386,7 @@ export const en: Record<string, string> = {
   // The rest of the s_medicine inspection and what comes after it, on the way out (cmb.11).
   // No longer than Arrival's lines, because the sweep holds Departure to 8 minutes of reading.
   'departure:insp.s_medicine.q': 'They check the empty medicine box.',
+  'departure:insp.s_medicine.surrender.label': 'Leave the box',
   'departure:insp.s_medicine.surrender.reaction': 'You watch the empty box go behind a door.',
   'departure:insp.s_medicine.wait.reaction': 'They check the label, then the box comes back.',
   'departure:insp.s_medicine.withdraw.reaction': 'The box comes back to you, and so does your passport. An officer walks you out.',

@@ -18,6 +18,7 @@ const BOX_KEYS = ['change.medicine', 'ui.medicineLostDesc', 'insp.s_medicine.wit
 // The rest of s_medicine, the cost line, the lost tag, the ending line and the supervisor's notes (cmb.11).
 const MORE_BOX_KEYS = [
   'insp.s_medicine.q',
+  'insp.s_medicine.surrender.label',
   'insp.s_medicine.surrender.reaction',
   'insp.s_medicine.wait.reaction',
   'insp.s_medicine.withdraw.reaction',

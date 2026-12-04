@@ -68,6 +68,8 @@ The rest of the s_medicine inspection, its cost line, the lost tag, the ending l
 |---|---|---|---|
 | departure:insp.s_medicine.q | EN | They hold the medicine for testing. | They check the empty medicine box. |
 | departure:insp.s_medicine.q | RU | Лекарства задерживают для анализа. | Пустую коробку от лекарств задерживают для проверки. |
+| departure:insp.s_medicine.surrender.label | EN | Leave without it | Leave the box |
+| departure:insp.s_medicine.surrender.label | RU | Уйти без них | Уйти без коробки |
 | departure:insp.s_medicine.surrender.reaction | EN | You watch the cool bag go behind a door. | You watch the empty box go behind a door. |
 | departure:insp.s_medicine.surrender.reaction | RU | Вы смотрите, как сумка-холодильник исчезает за дверью. | Вы смотрите, как коробка исчезает за дверью. |
 | departure:insp.s_medicine.wait.reaction | EN | They test the medicine, then the bag comes back. | They check the label, then the box comes back. |
