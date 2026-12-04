@@ -62,20 +62,20 @@ On the way out you carry your father's empty medicine box (enc.d_out.say.label),
 
 ## More of the empty box on the way out (cmb.11)
 
-The rest of the s_medicine inspection, its cost line, the lost tag, the ending line and the supervisor's notes still talked about the medicine, the cool bag or the prescription on the way out. These overrides name the empty box instead. The withdraw reaction also walks you out of the hall, not to departures, because on Departure you are already leaving.
+The rest of the s_medicine inspection, its cost line, the lost tag, the ending line and the supervisor's notes still talked about the medicine, the cool bag or the prescription on the way out. These overrides name the empty box instead. The withdraw reaction also walks you out, not to departures, because on Departure you are already leaving. The lines a run reads are no longer than Arrival's, because `tools/sweep.ts` holds Departure to 8 minutes of reading and the first, longer wording put a customs bulletin run at 8.03.
 
 | Key | Lang | Old (Arrival's line, shown on Departure) | New |
 |---|---|---|---|
-| departure:insp.s_medicine.q | EN | They hold the medicine for testing. | They hold the empty medicine box to check the label. |
-| departure:insp.s_medicine.q | RU | Лекарства задерживают для анализа. | Пустую коробку от лекарств задерживают, чтобы проверить этикетку. |
-| departure:insp.s_medicine.surrender.reaction | EN | You watch the cool bag go behind a door. | You watch the empty medicine box go behind a door. |
-| departure:insp.s_medicine.surrender.reaction | RU | Вы смотрите, как сумка-холодильник исчезает за дверью. | Вы смотрите, как пустая коробка от лекарств исчезает за дверью. |
+| departure:insp.s_medicine.q | EN | They hold the medicine for testing. | They check the empty medicine box. |
+| departure:insp.s_medicine.q | RU | Лекарства задерживают для анализа. | Пустую коробку от лекарств задерживают для проверки. |
+| departure:insp.s_medicine.surrender.reaction | EN | You watch the cool bag go behind a door. | You watch the empty box go behind a door. |
+| departure:insp.s_medicine.surrender.reaction | RU | Вы смотрите, как сумка-холодильник исчезает за дверью. | Вы смотрите, как коробка исчезает за дверью. |
 | departure:insp.s_medicine.wait.reaction | EN | They test the medicine, then the bag comes back. | They check the label, then the box comes back. |
 | departure:insp.s_medicine.wait.reaction | RU | Лекарства проверяют, потом сумку возвращают. | Этикетку проверяют, потом коробку возвращают. |
-| departure:insp.s_medicine.withdraw.reaction | EN | The cool bag comes back to you, and so does your passport. An officer walks you to departures. | The empty medicine box comes back to you, and so does your passport. An officer walks you out of the hall. |
-| departure:insp.s_medicine.withdraw.reaction | RU | Вам возвращают сумку-холодильник, а с ней и паспорт. Офицер провожает вас в зал выезда. | Вам возвращают пустую коробку от лекарств, а с ней и паспорт. Офицер провожает вас к выходу из зала. |
-| departure:ui.line.medicine | EN | Lose the medicine | Lose the empty medicine box |
-| departure:ui.line.medicine | RU | Лишиться лекарств | Лишиться пустой коробки от лекарств |
+| departure:insp.s_medicine.withdraw.reaction | EN | The cool bag comes back to you, and so does your passport. An officer walks you to departures. | The box comes back to you, and so does your passport. An officer walks you out. |
+| departure:insp.s_medicine.withdraw.reaction | RU | Вам возвращают сумку-холодильник, а с ней и паспорт. Офицер провожает вас в зал выезда. | Вам возвращают коробку, а с ней и паспорт. Офицер провожает вас к выходу. |
+| departure:ui.line.medicine | EN | Lose the medicine | Lose the box |
+| departure:ui.line.medicine | RU | Лишиться лекарств | Лишиться коробки |
 | departure:ui.medicineLost | EN | Medicine lost | Medicine box lost |
 | departure:ui.medicineLost | RU | Лекарства изъяты | Коробка от лекарств изъята |
 | departure:ending.line.medicineLost.title | EN | The medicine stays at the border | The medicine box stays at the border |

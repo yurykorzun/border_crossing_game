@@ -66,7 +66,7 @@ describe('the empty medicine box on the way out', () => {
       expect(ru[`departure:${key}`], key).not.toBe(ru[key]);
     }
     for (const key of MORE_BOX_KEYS) {
-      expect(en[`departure:${key}`], key).toMatch(/medicine box|the label/i);
+      expect(en[`departure:${key}`], key).toMatch(/\bbox\b|\blabel\b/i);
       expect(en[`departure:${key}`], key).not.toMatch(/cool bag|prescription/);
       expect(ru[`departure:${key}`], key).toMatch(/коробк|этикетк/i);
       expect(ru[`departure:${key}`], key).not.toBe(ru[key]);

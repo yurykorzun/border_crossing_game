@@ -1384,11 +1384,12 @@ export const en: Record<string, string> = {
   'departure:ui.medicineLostDesc': 'They kept the empty medicine box at the border. It does not come with you.',
   'departure:insp.s_medicine.withdraw.label': 'Ask to return with the empty medicine box',
   // The rest of the s_medicine inspection and what comes after it, on the way out (cmb.11).
-  'departure:insp.s_medicine.q': 'They hold the empty medicine box to check the label.',
-  'departure:insp.s_medicine.surrender.reaction': 'You watch the empty medicine box go behind a door.',
+  // No longer than Arrival's lines, because the sweep holds Departure to 8 minutes of reading.
+  'departure:insp.s_medicine.q': 'They check the empty medicine box.',
+  'departure:insp.s_medicine.surrender.reaction': 'You watch the empty box go behind a door.',
   'departure:insp.s_medicine.wait.reaction': 'They check the label, then the box comes back.',
-  'departure:insp.s_medicine.withdraw.reaction': 'The empty medicine box comes back to you, and so does your passport. An officer walks you out of the hall.',
-  'departure:ui.line.medicine': 'Lose the empty medicine box',
+  'departure:insp.s_medicine.withdraw.reaction': 'The box comes back to you, and so does your passport. An officer walks you out.',
+  'departure:ui.line.medicine': 'Lose the box',
   'departure:ui.medicineLost': 'Medicine box lost',
   'departure:ending.line.medicineLost.title': 'The medicine box stays at the border',
   'departure:supervisor.announce.medicine': 'A supervisor checks the medicine box. If it stays open with any scrutiny, she inspects you.',
