@@ -31,3 +31,5 @@ walk-failure.json
 eval-out/
 # Full-size PNGs from tools/art/generate.sh; only the WebPs in public/art/ ship.
 tools/art/out/
+# Harness scratch: briefs, reviews, and the PNGs npm run screens writes (tools/screens.ts).
+.agent/
