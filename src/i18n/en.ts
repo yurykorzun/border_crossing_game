@@ -28,19 +28,19 @@ export const en: Record<string, string> = {
   'ui.scrutinyCount#other': 'Scrutiny {n}/{max}',
   'ui.scrutinyHelp.what': 'Scrutiny is how closely the officers are watching you.',
   'ui.scrutinyHelp.rise': 'Some answers add scrutiny. Their cards show it, for example "+1 scrutiny".',
-  'ui.scrutinyHelp.max': 'At Scrutiny {max}/{max}, a supervisor takes you to secondary inspection before you can go on, even at the last desk. Below that, she inspects only for the one open point she names on your way to the last desk, and only if it is still open when that desk is done and your scrutiny is above 0. A point settled on the way stays settled unless a new flag reopens it. After an inspection, scrutiny drops back to {after}.',
+  'ui.scrutinyHelp.max': 'At Scrutiny {max}/{max}, a supervisor takes you to secondary inspection before you go on. This can happen even at the last desk. With less scrutiny, she checks the one point she names on the way to the last desk. She inspects you only if that point is still open after the desk and your scrutiny is above 0. A point settled on the way stays settled unless a new flag reopens it. After an inspection, scrutiny drops to {after}.',
   // On the way to the last desk (announce() in src/game/engine.ts): the one point the supervisor checks, and what follows.
-  'supervisor.announce.medicine': 'A supervisor checks the prescription. Left open with any scrutiny, she inspects you.',
-  'supervisor.announce.accommodation': 'A supervisor checks your address here. Left open with any scrutiny, she inspects you.',
-  'supervisor.announce.purpose': 'A supervisor checks why you came back. Left open with any scrutiny, she inspects you.',
+  'supervisor.announce.medicine': 'A supervisor checks the prescription. If it stays open with any scrutiny, she inspects you.',
+  'supervisor.announce.accommodation': 'A supervisor checks your address here. If it stays open with any scrutiny, she inspects you.',
+  'supervisor.announce.purpose': 'A supervisor checks why you came back. If it stays open with any scrutiny, she inspects you.',
   // At Scrutiny 3/3 after her point was settled or has nothing left to ask: the point she takes up instead (inspect()).
   'supervisor.instead.medicine': 'Scrutiny 3/3: she checks the prescription instead.',
   'supervisor.instead.accommodation': 'Scrutiny 3/3: she checks your address here instead.',
   'supervisor.instead.purpose': 'Scrutiny 3/3: she checks why you came back instead.',
   // The same point, settled at a desk and reopened by a flag since (pointVerified()): the line names that flag.
-  'supervisor.announce.medicine.reopened': 'A supervisor checks the prescription. New flag: {fact}. Left open with any scrutiny, she inspects you.',
-  'supervisor.announce.accommodation.reopened': 'A supervisor checks your address here. New flag: {fact}. Left open with any scrutiny, she inspects you.',
-  'supervisor.announce.purpose.reopened': 'A supervisor checks why you came back. New flag: {fact}. Left open with any scrutiny, she inspects you.',
+  'supervisor.announce.medicine.reopened': 'A supervisor checks the prescription. New flag: {fact}. If it stays open with any scrutiny, she inspects you.',
+  'supervisor.announce.accommodation.reopened': 'A supervisor checks your address here. New flag: {fact}. If it stays open with any scrutiny, she inspects you.',
+  'supervisor.announce.purpose.reopened': 'A supervisor checks why you came back. New flag: {fact}. If it stays open with any scrutiny, she inspects you.',
   // On a last-desk card once that point is settled (supervisorLine()): she has nothing left to check.
   'supervisor.settled.medicine': 'Supervisor: prescription verified.',
   'supervisor.settled.accommodation': 'Supervisor: address verified.',
@@ -123,7 +123,7 @@ export const en: Record<string, string> = {
   'ui.medicineLost': 'Medicine lost',
   // The line under it in the Evidence sheet, as each document has its own (dap.37).
   'ui.medicineDesc': 'The hospital ran out of his pills. Customs asks what it is.',
-  'ui.medicineLostDesc': 'Customs kept it. It does not come with you.',
+  'ui.medicineLostDesc': 'They kept it at the border. It does not come with you.',
   'ui.contacts': 'People',
   'ui.exposed': 'exposed',
   'ui.protected': 'protect',
@@ -188,7 +188,7 @@ export const en: Record<string, string> = {
   'change.verified.accommodation': 'Address verified.',
   'change.verified.purpose': 'Your reason verified.',
   'change.verified.medicine': 'Prescription verified.',
-  'change.verified.work': 'Job offer verified.',
+  'change.verified.work': 'Employment verified.',
   'change.time#one': '{n} hour lost.',
   'change.time#other': '{n} hours lost.',
   'change.scrutiny#other': 'Scrutiny {n}/{max}.',
@@ -327,7 +327,7 @@ export const en: Record<string, string> = {
   'char.lena.why': 'Back for the first time since that fund went on the list, because her father had a stroke.',
   'char.lena.can': 'Settles one work question from what she knows. Checks on her employer take an extra hour.',
   'char.lena.protects': 'Her cousin Ilya. He sent her the fundraiser link, and was questioned over it once.',
-  'char.lena.wants': 'To reach her father and fly home without anyone opening that old donation.',
+  'char.lena.wants': 'To reach her father and fly home without anyone bringing up that old donation.',
   'char.mark.name': 'Mark',
   'char.mark.blurb': 'Holds a second passport. Left four years ago.',
   'char.mark.role': 'Dual citizen',
@@ -390,7 +390,7 @@ export const en: Record<string, string> = {
   'ev.returnTicket.name': 'Return ticket',
   'ev.returnTicket.desc': 'Flight out in five days. Answers length of stay. Puts your departure date on file.',
   'ev.deed.name': 'Apartment deed',
-  'ev.deed.desc': 'Registered owner, local address. Answers identity and accommodation. Does not prove a photo. Puts your apartment on file.',
+  'ev.deed.desc': 'Registered owner, local address. Answers identity and accommodation. Has no photo on it. Puts your apartment on file.',
   // Handed over: "Show your mother's letter". Used up: "Uses letter".
   // The packing screen's rows: a short name, then every topic it answers (topic.<t>.helps) and "Reveals ..." (fact.<id>.reveal).
   'ev.hotel.label': 'Hotel booking',
@@ -1379,6 +1379,10 @@ export const en: Record<string, string> = {
   'departure:mission.title': 'Your father needs another week of care.',
   'departure:mission.body': 'Your flight leaves tonight.',
   'departure:ui.medicineDesc': 'His medicine box, so a pharmacy abroad can match it. Customs asks what you take out.',
+  // The father's empty medicine box is what you carry out (enc.d_out), so losing it names the box.
+  'departure:change.medicine': 'The empty medicine box is gone.',
+  'departure:ui.medicineLostDesc': 'They kept the empty medicine box at the border. It does not come with you.',
+  'departure:insp.s_medicine.withdraw.label': 'Ask to return with the empty medicine box',
   'departure:ui.goal': 'Catch your flight',
   // The packing row for a purpose document, never "came back" (dap.51). It does not say "stayed"
   // either, because the desk's "Why so long?" (d_stay) asks the stay topic and takes no purpose document (azv.6).
