@@ -1,5 +1,5 @@
 // The scenes around the run: the border post on the traveler screen, the desk you
-// pack at, and the ending (the hospital ward when you get home, or the plane window when
+// pack at, the road to the border on Before you cross, and the ending (the hospital ward when you get home, or the plane window when
 // you make the flight in Departure, the night bus when you arrive too late, the empty stop
 // if the bus left without you, or the border post again if you turned back). Each is a
 // generated picture (SceneImage) that covers its box; `focus` keeps the part that matters
@@ -19,6 +19,11 @@ export function BorderPost({ closed = false }: { closed?: boolean }) {
 /** Setup 2: a desk with a stack of papers, a passport and a mug by a snowy window. */
 export function Desk() {
   return <SceneImage art="preparation" label={t('scene.preparation')} scene="preparation" className="journey-art" focus={[50, 60]} />;
+}
+
+/** Setup, Before you cross: the road to the border at dawn through the bus windscreen. */
+export function RoadToBorder() {
+  return <SceneImage art="begin" label={t('scene.begin')} scene="begin" className="journey-art" focus={[50, 55]} />;
 }
 
 /** The missed-bus ending: the empty stop at night, the medicine box left on the bench when you kept it. */

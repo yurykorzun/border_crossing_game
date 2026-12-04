@@ -443,6 +443,38 @@ test('each checkpoint has its own named scene, and so do the traveler, packing a
   expect(errors).toEqual([]);
 });
 
+test('Before you cross shows the road to the border above the heading, and Begin stays in view at 390x844', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await openReturning(page);
+  await page.locator('.title-screen button.primary').click();
+  await pickArrival(page);
+  await page.getByRole('radio').first().click();
+  await page.locator('.traveler-step .controls button.primary').click();
+  const cont = page.locator('.documents-step .controls button.primary');
+  const docs = page.locator('.documents-step .doc');
+  for (let i = 0; !(await cont.isEnabled()); i++) await docs.nth(i).click();
+  await cont.click();
+
+  await expectPicture(page, '.begin-step .begin-scene', 'begin', t('scene.begin'));
+  const picture = (await page.locator('.begin-scene').boundingBox())!;
+  const heading = (await page.locator('.begin-step h2').boundingBox())!;
+  expect(picture.y + picture.height, 'the picture above the heading').toBeLessThanOrEqual(heading.y);
+
+  // Begin is on screen with no scrolling, and nothing is wider than the phone.
+  const begin = page.locator('.begin-step .controls button.primary');
+  await expect(begin).toBeInViewport({ ratio: 1 });
+  const m = await page.evaluate(() => ({
+    scrollX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    width: window.innerWidth,
+    right: document.querySelector('.begin-scene')!.getBoundingClientRect().right,
+  }));
+  expect(m.width).toBe(390);
+  expect(m.scrollX, 'sideways scroll').toBeLessThanOrEqual(0);
+  expect(m.right, 'the picture inside the screen').toBeLessThanOrEqual(m.width);
+  expect(errors).toEqual([]);
+});
+
 for (const reduceMotion of [false, true]) {
   test(`showing the letter puts a document on the clerk's side${reduceMotion ? ', with no animation under Reduce motion' : ''}`, async ({ page }) => {
     const errors: string[] = [];

@@ -549,6 +549,7 @@ export const en: Record<string, string> = {
   'scene.interview': 'The interview room: an officer at a table',
   'scene.traveler': 'A border post at dusk, in snow',
   'scene.preparation': 'Your papers on a desk by a snowy window',
+  'scene.begin': 'The road to the border at dawn, seen from the bus',
   'scene.bus': 'The medicine box in your hand on a night bus, the hospital through the rain',
   'scene.busEmpty': 'Your empty hand on a night bus, the hospital through the rain',
   'scene.emptyStop': 'An empty bus stop under a streetlight at night, the medicine box in your hands',

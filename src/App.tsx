@@ -28,7 +28,7 @@ import * as sound from './ui/sound';
 import { Portrait } from './ui/art/Portrait';
 import { CheckpointScene } from './ui/art/CheckpointScene';
 import type { SceneState } from './ui/art/CheckpointScene';
-import { BorderPost, Desk, EmptyStop, NightBus, PlaneWindow, Ward } from './ui/art/JourneyScenes';
+import { BorderPost, Desk, EmptyStop, NightBus, PlaneWindow, RoadToBorder, Ward } from './ui/art/JourneyScenes';
 import { CustomsQueueScene, InterviewQueueScene, QueueScene } from './ui/art/QueueScene';
 import { Icon } from './ui/art/icons';
 
@@ -603,6 +603,7 @@ export function BeginStep({ count, level, picked, traveler, bulletin, onBack, on
   return (
     <main className={`setup setup-step begin-step ${bulletin ? 'same-setup' : ''}`}>
       <div className="setup-body">
+        <div className="begin-scene"><RoadToBorder /></div>
         <header className="step-head">
           {/* The count alone, since the heading names the screen. */}
           {count && <p className="stage-label"><PickOut text={count} part={count} /></p>}

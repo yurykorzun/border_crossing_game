@@ -6,6 +6,7 @@ export const ART = {
   traveler: [1080, 371],
   turnedback: [1080, 371],
   preparation: [1080, 270],
+  begin: [1080, 270],
   booth: [720, 795],
   boothaway: [720, 795],
   customs: [720, 795],
