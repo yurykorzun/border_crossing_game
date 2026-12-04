@@ -28,6 +28,12 @@
       "width": 1536, "height": 384, "seed": 3,
       "out": { "width": 1080, "height": 270 }
     },
+    "begin": {
+      "model": "flux3",
+      "prompt": "Wide view through a bus windscreen at grey dawn: an empty two-lane road through snowy pine forest, far ahead a small border post with one amber window light and a lowered barrier, wipers resting, dashboard edge at the bottom.",
+      "width": 1536, "height": 384, "seed": 4,
+      "out": { "width": 1080, "height": 270 }
+    },
     "booth": {
       "model": "flux3",
       "prompt": "View from the traveler's side of a passport control counter at night. A tired middle-aged border officer sits behind a thick glass window, face half in shadow, lit from one small amber desk lamp. On the counter: a closed dark passport with a plain cover and a form. Cold fluorescent strip light above, dark empty hall behind.",

@@ -359,7 +359,7 @@ p { margin: 0 0 var(--gap); }
   text-align: center;
   color: var(--paper);
 }
-.traveler-scene {
+.traveler-scene, .begin-scene {
   position: relative;
   flex: none;
   height: 120px;
