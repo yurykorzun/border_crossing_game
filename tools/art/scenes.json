@@ -1,5 +1,5 @@
 {
-  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants.",
+  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants, and the four *supervisor edits (the counter during a secondary inspection), made and picked in the 9xq.8 session the same way.",
   "style": "Pixel art game scene, low resolution, chunky visible pixels, limited palette of muted green-greys, cream and one warm amber light, quiet uneasy mood, painterly shading, fictional country. Absolutely no text, letters, numbers, signs, logos or flags anywhere.",
   "webp": { "quality": 80, "tallWidth": 720, "wideWidth": 1080 },
   "scenes": {
@@ -64,6 +64,34 @@
       "model": "flux3",
       "prompt": "View from the traveler's side of a small bare interview room at night: a security officer in a grey-green uniform seated at a metal table with one sheet of paper and a pen, a single amber lamp, grey walls, a closed door, a heavy silence.",
       "width": 768, "height": 848, "seed": 3,
+      "out": { "width": 720, "height": 795 }
+    },
+    "boothsupervisor": {
+      "model": "qwen-edit",
+      "source": "booth",
+      "prompt": "Change only one thing: add a stern middle-aged woman supervisor in the same grey-green uniform standing behind the seated officer, on the right side of the booth behind the glass, holding a thick buff paper file folder, looking at the viewer. Keep everything else exactly the same: the same officer, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
+      "out": { "width": 720, "height": 795 }
+    },
+    "customssupervisor": {
+      "model": "qwen-edit",
+      "source": "customs",
+      "prompt": "Change only one thing: add a stern middle-aged woman supervisor in the same grey-green uniform standing in front of the back door in the middle of the hall, holding a thick buff paper file folder against her chest, looking at the viewer. Keep everything else exactly the same: the same officer, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
+      "out": { "width": 720, "height": 795 }
+    },
+    "customsawaysupervisor": {
+      "model": "qwen-edit",
+      "source": "customsaway",
+      "prompt": "Change only one thing: add a stern middle-aged woman supervisor in the same grey-green uniform standing in front of the back door in the middle of the hall, holding a thick buff paper file folder against her chest, looking at the viewer. Keep everything else exactly the same: the same officer, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
+      "out": { "width": 720, "height": 795 }
+    },
+    "interviewsupervisor": {
+      "model": "qwen-edit",
+      "source": "interview",
+      "prompt": "Change only one thing: add a stern middle-aged woman supervisor in the same grey-green uniform standing just inside the closed door on the right, holding a thick buff paper file folder against her chest, looking at the viewer. Keep everything else exactly the same: the same officer, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
       "out": { "width": 720, "height": 795 }
     },
     "queue": {

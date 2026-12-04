@@ -2,11 +2,12 @@
 // behind the glass, the customs table with your box and bag, the interview room. During a
 // check the booth and customs pictures switch to an edit of the same picture with your
 // passport or your box taken off the counter, and customs keeps that one once the box is
-// confiscated, because a layer cannot erase what the picture paints. What else changes
-// after you act is drawn over the picture as an SVG layer on an 80x88 grid (the picture's
-// shape, 9 px a cell): a document you handed over lies on the officer's side,
-// a sheet and a moving pen while a fact goes on file, the supervisor comes in with your
-// file for a secondary inspection, and a bag search opens the suitcase.
+// confiscated, because a layer cannot erase what the picture paints. A secondary inspection
+// switches to an edit with the supervisor painted in, holding your file, because a sprite
+// next to the painted officer read as a glitch, not a person. What else changes after you
+// act is drawn over the picture as an SVG layer on an 80x88 grid (the picture's shape,
+// 9 px a cell): a document you handed over lies on the officer's side, a sheet and a
+// moving pen while a fact goes on file, and a bag search opens the suitcase.
 
 import { t } from '../../i18n';
 import type { Checkpoint, InspectionKind } from '../../game/types';
@@ -35,37 +36,6 @@ const DOCUMENT = [
   'pkkkppp',
   'ppppppp',
 ];
-
-// The supervisor standing, your file under her arm (p). o: uniform, a: amber badge.
-const SUPERVISOR = [
-  '..oooo..',
-  '.oooooo.',
-  '..oooo..',
-  '..oooo..',
-  '..oooo..',
-  '...oo...',
-  '.oooooo.',
-  'oooooooo',
-  'oaoooppp',
-  'oooooppp',
-  'oooooppp',
-  'oooooooo',
-  'oooooooo',
-  '.oooooo.',
-  '.oo..oo.',
-  '.oo..oo.',
-  '.oo..oo.',
-  '.oo..oo.',
-];
-
-/** A secondary inspection: the supervisor comes in with your file. */
-function Supervisor({ x, y }: { x: number; y: number }) {
-  return (
-    <g data-name="supervisor">
-      <Pixels rows={SUPERVISOR} palette={{ o: 'art-officer', a: 'art-amber', p: 'art-paper' }} x={x} y={y} />
-    </g>
-  );
-}
 
 /** The bag search: your suitcase open, lid up, clothes spilling out, its top left corner at x, y. */
 function OpenSuitcase({ x, y }: { x: number; y: number }) {
@@ -105,19 +75,32 @@ function HandedOver({ x, y }: { x: number; y: number }) {
 type Spot = readonly [number, number];
 
 /** Where each layer goes on each picture, in grid cells from its top left. `taken` is the
- * picture with your passport or box gone, an edit of `art` at the same size so the spots hold. */
-const SPOTS: Record<Checkpoint, { art: ArtName; taken?: ArtName; focus: readonly [number, number]; doc: Spot; writing: Spot; supervisor: Spot; suitcase: Spot }> = {
-  passport: { art: 'booth', taken: 'boothaway', focus: [50, 42], doc: [34, 55], writing: [22, 55], supervisor: [69, 30], suitcase: [3, 49] },
-  customs: { art: 'customs', taken: 'customsaway', focus: [50, 75], doc: [19, 70], writing: [8, 66], supervisor: [40, 33], suitcase: [3, 58] },
-  interview: { art: 'interview', focus: [50, 50], doc: [18, 60], writing: [49, 56], supervisor: [65, 27], suitcase: [56, 50] },
+ * picture with your passport or box gone, an edit of `art` at the same size so the spots hold.
+ * `supervisorFocus` keeps her face in view while she asks the questions; a bag search keeps
+ * `focus`, because a phone's band cannot hold her face and the open suitcase at once. */
+const SPOTS: Record<Checkpoint, { art: ArtName; taken?: ArtName; focus: readonly [number, number]; supervisorFocus: readonly [number, number]; doc: Spot; writing: Spot; suitcase: Spot }> = {
+  passport: { art: 'booth', taken: 'boothaway', focus: [50, 42], supervisorFocus: [50, 22], doc: [34, 55], writing: [22, 55], suitcase: [3, 49] },
+  customs: { art: 'customs', taken: 'customsaway', focus: [50, 75], supervisorFocus: [50, 22], doc: [19, 70], writing: [8, 66], suitcase: [3, 58] },
+  interview: { art: 'interview', focus: [50, 50], supervisorFocus: [50, 20], doc: [18, 60], writing: [49, 56], suitcase: [56, 50] },
+};
+
+/** Each counter picture with the supervisor painted in, an edit of it at the same size so the
+ * spots hold. boothaway has none, because a check (the wait screen) and an inspection card
+ * are never on screen together. */
+const WITH_SUPERVISOR: Partial<Record<ArtName, ArtName>> = {
+  booth: 'boothsupervisor',
+  customs: 'customssupervisor',
+  customsaway: 'customsawaysupervisor',
+  interview: 'interviewsupervisor',
 };
 
 /** The counter without your passport or box while a check has it, and at customs also once
- * the box is confiscated. */
+ * the box is confiscated; with the supervisor in it while an inspection is open. */
 function counterArt(checkpoint: Checkpoint, s: SceneState): ArtName {
   const at = SPOTS[checkpoint];
   const gone = s.away || (checkpoint === 'customs' && !s.medicine);
-  return gone && at.taken ? at.taken : at.art;
+  const art = gone && at.taken ? at.taken : at.art;
+  return (s.inspection && WITH_SUPERVISOR[art]) || art;
 }
 
 /**
@@ -126,9 +109,9 @@ function counterArt(checkpoint: Checkpoint, s: SceneState): ArtName {
  */
 export function CheckpointScene({ checkpoint, state: s }: { checkpoint: Checkpoint; state: SceneState }) {
   const at = SPOTS[checkpoint];
+  const focus = s.inspection && s.inspection !== 'search' ? at.supervisorFocus : at.focus;
   return (
-    <SceneImage art={counterArt(checkpoint, s)} label={t(`scene.${checkpoint}`)} scene={checkpoint} className="checkpoint-art" focus={at.focus} layer={[80, 88]}>
-      {s.inspection && <Supervisor x={at.supervisor[0]} y={at.supervisor[1]} />}
+    <SceneImage art={counterArt(checkpoint, s)} label={t(`scene.${checkpoint}`)} scene={checkpoint} className="checkpoint-art" focus={focus} layer={[80, 88]}>
       {s.inspection === 'search' && <OpenSuitcase x={at.suitcase[0]} y={at.suitcase[1]} />}
       {s.writing && <Writing x={at.writing[0]} y={at.writing[1]} />}
       {s.handedOver && <HandedOver x={at.doc[0]} y={at.doc[1]} />}
