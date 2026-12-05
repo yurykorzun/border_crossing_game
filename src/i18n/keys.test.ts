@@ -217,8 +217,8 @@ describe('Russian text', () => {
     await setLocale('ru');
     expect(t('change.contact.name', { contact: 'cousin' })).toBe('Вы назвали двоюродного брата Илью.');
     expect(t('change.contact.number', { contact: 'mother', desk: 'customs' })).toBe('Номер мамы теперь есть на таможне.');
-    expect(t('ui.hours', { n: 21 })).toBe('21 час');
-    expect(t('ui.hours', { n: 3 })).toBe('3 часа');
-    expect(t('ui.hours', { n: 11 })).toBe('11 часов');
+    expect(t('ui.hours', { n: 21 })).toBe('21\u00a0час');
+    expect(t('ui.hours', { n: 3 })).toBe('3\u00a0часа');
+    expect(t('ui.hours', { n: 11 })).toBe('11\u00a0часов');
   });
 });

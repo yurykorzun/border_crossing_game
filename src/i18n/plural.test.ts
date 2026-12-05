@@ -67,13 +67,13 @@ describe('Russian plurals', () => {
   // ru.ts is complete since cmb.2, so the English fallback is checked on pluralText()
   // above; here the real table picks its own forms.
   it('reads the Russian table with Russian rules', async () => {
-    expect(ru['ui.hours#one']).toBe('{n} час');
+    expect(ru['ui.hours#one']).toBe('{n}\u00a0час');
     await setLocale('ru');
     expect(getLocale()).toBe('ru');
-    expect(t('ui.hours', { n: 1 })).toBe('1 час');
-    expect(t('ui.hours', { n: 21 })).toBe('21 час');
-    expect(t('ui.hours', { n: 4 })).toBe('4 часа');
-    expect(t('ui.hours', { n: 5 })).toBe('5 часов');
+    expect(t('ui.hours', { n: 1 })).toBe('1\u00a0час');
+    expect(t('ui.hours', { n: 21 })).toBe('21\u00a0час');
+    expect(t('ui.hours', { n: 4 })).toBe('4\u00a0часа');
+    expect(t('ui.hours', { n: 5 })).toBe('5\u00a0часов');
     expect(t('ui.title')).toBe('Цель визита');
     // English falls back by its own rules: 21 is "other" there, never "one".
     expect(pluralText(en, 'en', 'ui.hours', 21)).toBe('{n} hours');
