@@ -26,7 +26,6 @@
   --wall: #56645d;
   --floor: #3a4640;
   --booth: #26302c;
-  --officer: #1b221f;
   --glass: #9fb8bf;
   --light-red: #e0533f;
   --light-green: #5fd07a;
@@ -731,7 +730,6 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 /* Drawn over the pictures: the passport queue's booth light, and what changes at the counter (CheckpointScene). */
 .booth-light { fill: var(--light-red); }
 .booth-light.go { fill: var(--light-green); }
-.art-officer { fill: var(--officer); }
 .art-bag-open { fill: var(--amber-paper); }
 .art-bag-lining { fill: #2a2420; }
 .art-paper { fill: var(--paper); }

@@ -634,24 +634,36 @@ test('with three answers, every card keeps every answer on screen, and the scene
   expect(errors).toEqual([]);
 });
 
+// The supervisor is painted into an edit of each counter picture (9xq.8), not drawn over it,
+// so the picture itself says she is there.
 test('the bag search scene has an open suitcase, and the supervisor comes in for an inspection', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.goto('./');
+  const picture = (name: string) => page.locator(`main.run .scene [data-scene="${name}"] img`);
   await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'inspection', id: 's_bag' }, checkpoint: 1, slot: 1 });
   const scene = page.locator('main.run .scene [data-scene="customs"]');
   await expect(scene.locator('[data-name="open suitcase"]')).toBeVisible();
-  await expect(scene.locator('[data-name="supervisor"]')).toBeVisible();
-  // The bag search can be dealt at any checkpoint, so every scene opens the suitcase.
-  for (const [checkpoint, name] of [[0, 'passport'], [2, 'interview']] as const) {
-    await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'inspection', id: 's_bag' }, checkpoint, slot: 1 });
-    await expect(page.locator(`main.run .scene [data-scene="${name}"] [data-name="open suitcase"]`), name).toBeVisible();
-    await expect(page.locator(`main.run .scene [data-scene="${name}"] [data-name="supervisor"]`), name).toBeVisible();
+  await expect(picture('customs')).toHaveAttribute('src', /\/art\/customssupervisor\.webp$/);
+  // The bag search can be dealt at any checkpoint, so every scene opens the suitcase and has
+  // her in it; at customs without the medicine she stands by the table with no box on it.
+  const cases = [
+    { checkpoint: 0, name: 'passport', medicine: true, art: 'boothsupervisor' },
+    { checkpoint: 1, name: 'customs', medicine: false, art: 'customsawaysupervisor' },
+    { checkpoint: 2, name: 'interview', medicine: true, art: 'interviewsupervisor' },
+  ] as const;
+  for (const c of cases) {
+    await openAt(page, { ...lenaRun(), medicine: c.medicine, reaction: null, screen: { kind: 'inspection', id: 's_bag' }, checkpoint: c.checkpoint, slot: 1 });
+    await expect(page.locator(`main.run .scene [data-scene="${c.name}"] [data-name="open suitcase"]`), c.name).toBeVisible();
+    await expect(picture(c.name), c.name).toHaveAttribute('src', new RegExp(`/art/${c.art}\\.webp$`));
+    await expect.poll(() => picture(c.name).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), c.name).toBe(true);
   }
+  // No sprite stands in for her any more.
+  await expect(page.locator('main.run .scene [data-name="supervisor"]')).toHaveCount(0);
   // An ordinary customs card has neither.
   await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'encounter', id: 'c_medicine' }, checkpoint: 1, slot: 1 });
   await expect(scene.locator('[data-name="open suitcase"]')).toHaveCount(0);
-  await expect(scene.locator('[data-name="supervisor"]')).toHaveCount(0);
+  await expect(picture('customs')).toHaveAttribute('src', /\/art\/customs\.webp$/);
   expect(errors).toEqual([]);
 });
 
