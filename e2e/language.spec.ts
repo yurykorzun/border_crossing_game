@@ -105,6 +105,58 @@ test('a full run in Russian shows no Latin letters on any screen', async ({ page
   expect(errors).toEqual([]);
 });
 
+/** Elements matching `selector` whose text takes 1.5 line heights or more, as "<text>: <height>/<line height>". */
+async function wrapped(page: Page, selector: string): Promise<string[]> {
+  return page.locator(selector).evaluateAll((els) => els.flatMap((el) => {
+    const style = getComputedStyle(el);
+    const line = style.lineHeight === 'normal' ? parseFloat(style.fontSize) * 1.2 : parseFloat(style.lineHeight);
+    const height = el.getBoundingClientRect().height;
+    return height < line * 1.5 ? [] : [`${el.textContent}: ${height.toFixed(1)}/${line.toFixed(1)}`];
+  }));
+}
+
+// The Russian strings at phone width (border_crossing_game-9xq.3): the ending's buttons keep
+// their words inside, and the tray labels and the clock stay on one line all run.
+test('a Russian Arrival run fits 390x844: tray and clock on one line, every ending button holds its text', async ({ page }) => {
+  test.setTimeout(180_000);
+  expect(page.viewportSize()).toEqual({ width: 390, height: 844 });
+  await openWith(page, freshSave());
+  await pick(page, 'main.title-screen > .menu-language', 'ru');
+  await page.locator('.title-screen button.primary').click();
+  await page.locator('.begin-step .controls button.primary').click();
+  await expect(page.locator('main.run')).toBeVisible();
+
+  const ending = page.locator('.ending-card');
+  const reaction = page.locator('.panel.reaction');
+  const waitingSkip = page.locator('.panel.waiting .skip');
+  let steps = 0;
+  for (; steps < MAX_STEPS; steps++) {
+    if (await ending.isVisible()) break;
+    await expect(page.locator('main.run .tools .tool-label')).toHaveCount(2);
+    expect(await wrapped(page, 'main.run .tools .tool-label'), `tray at step ${steps}`).toEqual([]);
+    expect(await wrapped(page, 'main.run .stat-label.hours'), `clock at step ${steps}`).toEqual([]);
+    if (await reaction.isVisible()) {
+      await page.locator('main.run .controls button.primary').click();
+    } else if (await waitingSkip.isVisible()) {
+      await page.locator('.panel.waiting').click();
+    } else {
+      const option = page.locator('main.run .controls button:enabled').first();
+      await expect(option).toBeVisible();
+      await option.click();
+    }
+  }
+  expect(steps, 'run did not end').toBeLessThan(MAX_STEPS);
+  expect(steps, 'screens checked').toBeGreaterThan(10);
+
+  const buttons = page.locator('main.ending .controls button');
+  expect(await buttons.count(), 'the ending has its buttons').toBeGreaterThanOrEqual(3);
+  const overflowing = await buttons.evaluateAll((els) => els
+    .filter((b) => b.scrollWidth > b.clientWidth)
+    .map((b) => `${b.textContent}: ${b.scrollWidth} > ${b.clientWidth}`));
+  expect(overflowing, 'ending buttons wider than their box').toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), 'no sideways scroll').toBe(390);
+});
+
 test('the chosen language survives a reload', async ({ page }) => {
   await openWith(page, freshSave());
   await pick(page, 'main.title-screen > .menu-language', 'ru');

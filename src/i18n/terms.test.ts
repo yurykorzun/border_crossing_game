@@ -266,7 +266,8 @@ describe('Russian terms', () => {
   });
 
   it('spells every glossary term as the glossary does', () => {
-    const drift = GLOSSARY.filter((r) => r.key && ru[r.key] !== r.ru).map((r) => `${r.key}: "${ru[r.key]}", glossary "${r.ru}"`);
+    // The glossary writes a plain space where ru.ts joins a number and its unit with   (units.test.ts).
+    const drift = GLOSSARY.filter((r) => r.key && (ru[r.key] ?? '').replace(/ /g, ' ') !== r.ru).map((r) => `${r.key}: "${ru[r.key]}", glossary "${r.ru}"`);
     expect(drift).toEqual([]);
   });
 

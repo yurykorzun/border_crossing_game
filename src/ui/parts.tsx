@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { andList, capitalize, own, t, tn } from '../i18n';
 import { deskOf, factIds, factTier, inspectionIssue, inspectionReason, loggedAt, shownCheckpoint, travelOf, speakerOf } from '../game/engine';
 import type { Option } from '../game/engine';
-import { SEPARATOR, changeText, consequence } from '../game/consequence';
+import { SEPARATOR_DRAWN, changeText, consequence } from '../game/consequence';
 import type { Part } from '../game/consequence';
 import type { ChangeLine, RunState } from '../game/types';
 import type { Settings } from '../game/save';
@@ -146,7 +146,7 @@ export function ConsequenceLine({ o, cardKey, s }: { o: Option; cardKey: string;
       <span className="consequence-text">
         {c.parts.map((p, i) => (
           <Fragment key={p.kind + i}>
-            {i > 0 && SEPARATOR}
+            {i > 0 && SEPARATOR_DRAWN}
             <span className={`part ${p.tone}`}>{partText(p)}</span>
           </Fragment>
         ))}
