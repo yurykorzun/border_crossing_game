@@ -262,12 +262,15 @@ p { margin: 0 0 var(--gap); }
 }
 .back:focus-visible { outline: 3px solid var(--amber-dark); outline-offset: 2px; }
 /* Packing (DocumentsStep): scene slot, stage, title and count, bulletin, the cue, six rows (topics, then Reveals), each line unwrapped.
-   The scene is decoration behind the one message, so it is only as tall as the message needs. */
+   The scene is as tall as the picture at phone width (1080x270 at 358 px is 90 px), and the one
+   message sits on its right, so the desk on the left shows. A longer message grows the scene. */
 .pack-scene {
   position: relative;
   flex: none;
+  min-height: 90px;
   display: flex;
   align-items: flex-end;
+  justify-content: flex-end;
   padding: 6px 8px;
   border-radius: var(--radius);
   overflow: hidden;
@@ -746,6 +749,9 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .art-bag-lining { fill: #2a2420; }
 .art-paper { fill: var(--paper); }
 .art-paper-shade { fill: var(--paper-2); }
+/* The document you handed over, in the dim greenish paper of the painted counters. */
+.art-doc-paper { fill: #b4b398; }
+.art-doc-ink { fill: #3f463d; }
 
 /* ── Ending */
 .ending { overflow-y: auto; }
@@ -830,7 +836,7 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .ending-homeInTime .ending-card { border-top: 6px solid var(--navy); }
 /* The one message on the packing screen: a notification on the desk scene, so the list keeps its room. */
 .pack-scene .prep-message {
-  position: relative; flex: 1; margin: 0; max-width: none;
+  position: relative; flex: 0 1 46%; margin: 0; max-width: none;
   padding: 4px 10px; font-size: var(--text-small); line-height: 1.25;
 }
 .pack-scene .prep-message .msg-from { display: inline; margin-right: 6px; }

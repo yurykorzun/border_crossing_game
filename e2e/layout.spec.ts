@@ -497,9 +497,49 @@ for (const reduceMotion of [false, true]) {
     const running = await doc.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
     if (reduceMotion) expect(running, 'animations on the document under Reduce motion').toBe(0);
     await expectFits(page, 'reaction to the letter');
+    await expectDocPlaced(page, 'reaction to the letter');
+
+    // The document stays on the counter for the next question, where the time budget label is back.
+    await page.locator('main.run .controls button.primary').click();
+    await expect(page.locator('main.run .scene .afford-label')).toBeVisible();
+    await expect(doc).toBeVisible();
+    await expectDocPlaced(page, 'the next question');
     expect(errors).toEqual([]);
   });
 }
+
+/** The handed-over document lies wholly inside the scene and clear of the time budget label. */
+async function expectDocPlaced(page: Page, where: string) {
+  // With motion on, the document slides in for 700 ms; measure where it comes to rest.
+  await page.locator('main.run .scene [data-doc]').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  const scene = (await page.locator('main.run .scene').boundingBox())!;
+  const doc = (await page.locator('main.run .scene [data-doc]').boundingBox())!;
+  expect(doc.x, `${where}: document inside the scene on the left`).toBeGreaterThanOrEqual(scene.x);
+  expect(doc.y, `${where}: document inside the scene at the top`).toBeGreaterThanOrEqual(scene.y);
+  expect(doc.x + doc.width, `${where}: document inside the scene on the right`).toBeLessThanOrEqual(scene.x + scene.width);
+  expect(doc.y + doc.height, `${where}: document inside the scene at the bottom`).toBeLessThanOrEqual(scene.y + scene.height);
+  const label = page.locator('main.run .scene .afford-label');
+  if (await label.count()) {
+    const a = (await label.boundingBox())!;
+    const apart = doc.x + doc.width <= a.x || a.x + a.width <= doc.x || doc.y + doc.height <= a.y || a.y + a.height <= doc.y;
+    expect(apart, `${where}: document clear of the time budget label`).toBe(true);
+  }
+}
+
+// The counter pictures keep the officer's head in the phone's band: the clerk's whole head at
+// the booth, the inspector's head at customs. These are the tuned focus points, so a change to
+// them is deliberate.
+test('the passport and customs scenes keep the officer in frame at their tuned focus', async ({ page }) => {
+  await page.goto('./');
+  const base = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
+  for (const [checkpoint, id, fy] of [[0, 'p_purpose', '26%'], [1, 'c_cash', '24%']] as const) {
+    const run: RunState = { ...base, reaction: null, screen: { kind: 'encounter', id }, checkpoint, slot: 1 };
+    await openSaved(page, { ...freshSave(), run });
+    const scene = page.locator(`main.run .scene [data-scene="${CHECKPOINTS[checkpoint]}"]`);
+    await expect(scene).toBeVisible();
+    expect(await scene.evaluate((el) => [el.style.getPropertyValue('--fx'), el.style.getPropertyValue('--fy')])).toEqual(['50%', fy]);
+  }
+});
 
 // The setup screens' Continue: under the cards on a wide window, pinned in view on a phone.
 const MAX_CONTINUE_GAP = 48;
