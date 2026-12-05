@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { chooseAction, newRun, options } from '../src/game/engine';
-import { playStep } from '../src/game/play';
+import { playStep, tryStep } from '../src/game/play';
+import { playRun, setupFor } from '../src/game/bots';
 import { t } from '../src/i18n';
 import { CHECKS, ENCOUNTERS, INSPECTIONS } from '../src/game/content/encounters';
 import { CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, MISSION_MIN_TIME, START_TIME } from '../src/game/content/world';
@@ -603,4 +604,54 @@ test('at 390x844 Continue stays pinned in view while the packing list scrolls', 
   expect((await cont.boundingBox())!.y).toBe(before);
   const pageScroll = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   expect(pageScroll, 'page scroll').toBeLessThanOrEqual(0);
+});
+
+test('at 390x844 the Arrival ending shows the more-below hint until the card is scrolled to the end', async ({ page }) => {
+  // A played Arrival run, opened on its ending with the last officer line read.
+  const setup = setupFor(0);
+  let run = newRun(setup);
+  for (const a of playRun('honest', setup).actions) run = tryStep(run, a).state;
+  expect(run.level ?? 'arrival').toBe('arrival');
+  expect(run.ending).toBeTruthy();
+  await page.goto('./');
+  await openSaved(page, { ...freshSave(), run: { ...run, reaction: null, changes: null } });
+
+  const ending = page.locator('main.ending');
+  const hint = ending.locator('.controls .more-below');
+  await expect(ending.locator('.ending-card')).toBeVisible();
+  // At the top the end of the card sits under the sticky buttons, and the hint says so.
+  expect(await ending.evaluate((el) => el.scrollTop)).toBe(0);
+  const hidden = async () => {
+    const last = (await ending.locator('.decided .axes').boundingBox())!;
+    const controls = (await ending.locator('.controls').boundingBox())!;
+    return last.y + last.height > controls.y;
+  };
+  expect(await hidden(), 'content below the buttons at the top').toBe(true);
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText(t('ui.moreBelow'));
+
+  await ending.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(hint).toHaveCount(0);
+  expect(await hidden(), 'nothing below the buttons at the end').toBe(false);
+});
+
+test('a short and a long question share one panel colour, and it is not the answer cards\' colour', async ({ page }) => {
+  const base = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
+  const colours = async (character: 'lena' | 'mark', kind: string) => {
+    await openAt(page, { ...base, character, reaction: null, screen: { kind: 'encounter', id: 'p_purpose' }, checkpoint: 0, slot: 1 });
+    const ask = page.locator('main.run .panel.ask');
+    await expect(ask).toHaveClass(new RegExp(`\\b${kind}\\b`));
+    return {
+      question: await ask.evaluate((el) => getComputedStyle(el).backgroundColor),
+      answer: await page.locator('main.run .controls button.choice').first().evaluate((el) => getComputedStyle(el).backgroundColor),
+    };
+  };
+  await page.goto('./');
+  // Mark's "Four years away. Why now?" is short; Lena's six-years question is long.
+  const short = await colours('mark', 'ask-short');
+  const long = await colours('lena', 'ask-card');
+  expect(short.question).toBe(long.question);
+  expect(short.question).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+  expect(short.question).not.toBe(short.answer);
+  expect(long.question).not.toBe(long.answer);
 });
