@@ -100,6 +100,34 @@
       "width": 768, "height": 848, "seed": 1,
       "out": { "width": 720, "height": 795 }
     },
+    "boothsearch": {
+      "model": "qwen-edit",
+      "source": "boothsupervisor",
+      "prompt": "Change only one thing: add an open brown leather suitcase lying on the counter in the front left, its lid flipped up, folded clothes and a shirt spilling out of it, as if it is being searched. Keep everything else exactly the same: the same officer, the same supervisor holding her file, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
+      "out": { "width": 720, "height": 795 }
+    },
+    "customssearch": {
+      "model": "qwen-edit",
+      "source": "customssupervisor",
+      "prompt": "Change only one thing: the brown leather bag on the table is now opened wide, its top pulled apart, folded clothes and a shirt spilling out of it onto the table, as if it is being searched. Keep everything else exactly the same: the same officer, the same supervisor holding her file, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
+      "out": { "width": 720, "height": 795 }
+    },
+    "customsawaysearch": {
+      "model": "qwen-edit",
+      "source": "customsawaysupervisor",
+      "prompt": "Change only one thing: the brown leather bag on the table is now opened wide, its top pulled apart, folded clothes and a shirt spilling out of it onto the table, as if it is being searched. Keep everything else exactly the same: the same officer, the same supervisor holding her file, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 1,
+      "out": { "width": 720, "height": 795 }
+    },
+    "interviewsearch": {
+      "model": "qwen-edit",
+      "source": "interviewsupervisor",
+      "prompt": "Change only one thing: add an open brown leather suitcase lying on the table in front of the officer, its lid flipped up, folded clothes and a shirt spilling out of it, as if it is being searched. Keep everything else exactly the same: the same officer, the same supervisor holding her file, room, furniture, objects, lamp, colours and pixel art style.",
+      "width": 768, "height": 848, "seed": 2,
+      "out": { "width": 720, "height": 795 }
+    },
     "queue": {
       "model": "flux3",
       "prompt": "A short night queue in a passport control hall seen from behind the travelers: three tired people with bags between rope posts, a row of glass booths ahead with one booth light glowing amber, cold fluorescent ceiling, worn tiled floor.",

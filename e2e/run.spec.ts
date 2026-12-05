@@ -636,35 +636,39 @@ test('with three answers, every card keeps every answer on screen, and the scene
   expect(errors).toEqual([]);
 });
 
-// The supervisor is painted into an edit of each counter picture (9xq.8), not drawn over it,
-// so the picture itself says she is there.
+// The supervisor is painted into an edit of each counter picture (9xq.8), and the open suitcase
+// into a further edit of those for a bag search (9xq.11), not drawn over it, so the picture
+// itself says she is there and the bag is open.
 test('the bag search scene has an open suitcase, and the supervisor comes in for an inspection', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await page.goto('./');
   const picture = (name: string) => page.locator(`main.run .scene [data-scene="${name}"] img`);
-  await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'inspection', id: 's_bag' }, checkpoint: 1, slot: 1 });
   const scene = page.locator('main.run .scene [data-scene="customs"]');
-  await expect(scene.locator('[data-name="open suitcase"]')).toBeVisible();
+  // Another inspection has her in the picture with the bag still shut.
+  await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'inspection', id: 's_supervisor' }, checkpoint: 1, slot: 1 });
   await expect(picture('customs')).toHaveAttribute('src', /\/art\/customssupervisor\.webp$/);
-  // The bag search can be dealt at any checkpoint, so every scene opens the suitcase and has
-  // her in it; at customs without the medicine she stands by the table with no box on it.
+  // The bag search can be dealt at any checkpoint, so every scene has her and the suitcase open
+  // in it; at customs without the medicine there is no box on the table.
   const cases = [
-    { checkpoint: 0, name: 'passport', medicine: true, art: 'boothsupervisor' },
-    { checkpoint: 1, name: 'customs', medicine: false, art: 'customsawaysupervisor' },
-    { checkpoint: 2, name: 'interview', medicine: true, art: 'interviewsupervisor' },
+    { checkpoint: 0, name: 'passport', medicine: true, art: 'boothsearch' },
+    { checkpoint: 1, name: 'customs', medicine: true, art: 'customssearch' },
+    { checkpoint: 1, name: 'customs', medicine: false, art: 'customsawaysearch' },
+    { checkpoint: 2, name: 'interview', medicine: true, art: 'interviewsearch' },
   ] as const;
   for (const c of cases) {
     await openAt(page, { ...lenaRun(), medicine: c.medicine, reaction: null, screen: { kind: 'inspection', id: 's_bag' }, checkpoint: c.checkpoint, slot: 1 });
-    await expect(page.locator(`main.run .scene [data-scene="${c.name}"] [data-name="open suitcase"]`), c.name).toBeVisible();
     await expect(picture(c.name), c.name).toHaveAttribute('src', new RegExp(`/art/${c.art}\\.webp$`));
     await expect.poll(() => picture(c.name).evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0), c.name).toBe(true);
+    // Nothing is drawn over the painting for the search.
+    await expect(page.locator(`main.run .scene [data-scene="${c.name}"] svg *`), c.name).toHaveCount(0);
   }
-  // No sprite stands in for her any more.
+  // No sprite stands in for her or the suitcase any more.
   await expect(page.locator('main.run .scene [data-name="supervisor"]')).toHaveCount(0);
+  await expect(page.locator('main.run .scene [data-name="open suitcase"]')).toHaveCount(0);
   // An ordinary customs card has neither.
   await openAt(page, { ...lenaRun(), reaction: null, screen: { kind: 'encounter', id: 'c_medicine' }, checkpoint: 1, slot: 1 });
-  await expect(scene.locator('[data-name="open suitcase"]')).toHaveCount(0);
+  await expect(scene).toBeVisible();
   await expect(picture('customs')).toHaveAttribute('src', /\/art\/customs\.webp$/);
   expect(errors).toEqual([]);
 });

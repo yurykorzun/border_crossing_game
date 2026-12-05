@@ -4,10 +4,11 @@
 // passport or your box taken off the counter, and customs keeps that one once the box is
 // confiscated, because a layer cannot erase what the picture paints. A secondary inspection
 // switches to an edit with the supervisor painted in, holding your file, because a sprite
-// next to the painted officer read as a glitch, not a person. What else changes after you
-// act is drawn over the picture as an SVG layer on an 80x88 grid (the picture's shape,
-// 9 px a cell): a document you handed over lies on the officer's side, a sheet and a
-// moving pen while a fact goes on file, and a bag search opens the suitcase.
+// next to the painted officer read as a glitch, not a person, and a bag search to a further
+// edit with your suitcase open in it, for the same reason. What else changes after you act
+// is drawn over the picture as an SVG layer on an 80x88 grid (the picture's shape, 9 px a
+// cell): a document you handed over lies on the officer's side, and a sheet and a moving pen
+// while a fact goes on file.
 
 import { t } from '../../i18n';
 import type { Checkpoint, InspectionKind } from '../../game/types';
@@ -36,21 +37,6 @@ const DOCUMENT = [
   'pkkkppp',
   'ppppppp',
 ];
-
-/** The bag search: your suitcase open, lid up, clothes spilling out, its top left corner at x, y. */
-function OpenSuitcase({ x, y }: { x: number; y: number }) {
-  return (
-    <g data-name="open suitcase" transform={`translate(${x} ${y})`}>
-      <rect className="art-bag-open" x="1" y="0" width="10" height="6" />
-      <rect className="art-bag-lining" x="2" y="1" width="8" height="4" />
-      <rect className="art-bag-open" x="0" y="6" width="12" height="5" />
-      <rect className="art-bag-lining" x="1" y="6" width="10" height="2" />
-      <rect className="art-paper" x="2" y="5" width="4" height="2" />
-      <rect className="art-paper-shade" x="6" y="6" width="3" height="1" />
-      <rect className="art-paper" x="12" y="10" width="3" height="1" />
-    </g>
-  );
-}
 
 /** A sheet and a moving pen: a fact going on file. */
 function Writing({ x, y }: { x: number; y: number }) {
@@ -100,13 +86,32 @@ const WITH_SUPERVISOR: Partial<Record<ArtName, ArtName>> = {
   interview: 'interviewsupervisor',
 };
 
+/** Each supervisor picture again with your suitcase open on the counter, an edit of it at the
+ * same size, for a bag search. This picture and SEARCH_FOCUS take the place of the `suitcase`
+ * spot and `focus` in SPOTS while a bag search is open. */
+const WITH_SUITCASE: Partial<Record<ArtName, ArtName>> = {
+  boothsupervisor: 'boothsearch',
+  customssupervisor: 'customssearch',
+  customsawaysupervisor: 'customsawaysearch',
+  interviewsupervisor: 'interviewsearch',
+};
+
+/** Where a bag search looks: the open suitcase, with the officer above it, in the phone's band. */
+const SEARCH_FOCUS: Record<Checkpoint, readonly [number, number]> = {
+  passport: [50, 75],
+  customs: [50, 75],
+  interview: [50, 50],
+};
+
 /** The counter without your passport or box while a check has it, and at customs also once
- * the box is confiscated; with the supervisor in it while an inspection is open. */
+ * the box is confiscated; with the supervisor in it while an inspection is open, and your
+ * suitcase open too on a bag search. */
 function counterArt(checkpoint: Checkpoint, s: SceneState): ArtName {
   const at = SPOTS[checkpoint];
   const gone = s.away || (checkpoint === 'customs' && !s.medicine);
   const art = gone && at.taken ? at.taken : at.art;
-  return (s.inspection && WITH_SUPERVISOR[art]) || art;
+  const withHer = (s.inspection && WITH_SUPERVISOR[art]) || art;
+  return (s.inspection === 'search' && WITH_SUITCASE[withHer]) || withHer;
 }
 
 /**
@@ -115,10 +120,9 @@ function counterArt(checkpoint: Checkpoint, s: SceneState): ArtName {
  */
 export function CheckpointScene({ checkpoint, state: s }: { checkpoint: Checkpoint; state: SceneState }) {
   const at = SPOTS[checkpoint];
-  const focus = s.inspection && s.inspection !== 'search' ? at.supervisorFocus : at.focus;
+  const focus = s.inspection === 'search' ? SEARCH_FOCUS[checkpoint] : s.inspection ? at.supervisorFocus : at.focus;
   return (
     <SceneImage art={counterArt(checkpoint, s)} label={t(`scene.${checkpoint}`)} scene={checkpoint} className="checkpoint-art" focus={focus} layer={[80, 88]}>
-      {s.inspection === 'search' && <OpenSuitcase x={at.suitcase[0]} y={at.suitcase[1]} />}
       {s.writing && <Writing x={at.writing[0]} y={at.writing[1]} />}
       {s.handedOver && <HandedOver x={at.doc[0]} y={at.doc[1]} />}
     </SceneImage>
