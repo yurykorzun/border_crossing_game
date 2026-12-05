@@ -494,8 +494,9 @@ export const en: Record<string, string> = {
   'bulletin.customs.also': 'Cash is checked at customs today.',
   'bulletin.accommodation': 'Hosts are being phoned today.',
   'bulletin.records': 'IDs are checked against old records.',
-  // The one cue above the packing list: what officers are doing today, in the words of
-  // the topic the bulletin points at (BULLETIN_TOPICS), so the rows that answer it stand out.
+  // What officers are doing today, in the words of the topic the bulletin points at
+  // (BULLETIN_TOPICS), on the tabletop bulletin cards (tools/tabletop-cards.ts). The packing
+  // screen shows the bulletin alone, because this line said the same rule again.
   'bulletin.customs.cue': 'Officers check medicine papers and cash.',
   'bulletin.accommodation.cue': "Officers are calling hosts to check where you'll stay.",
   'bulletin.records.cue': 'Officers check who you are against old files.',
