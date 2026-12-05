@@ -554,20 +554,17 @@ p { margin: 0 0 var(--gap); }
 /* The dialogue sits right under the scene. With larger text the panel scrolls; answers never shrink. */
 .panel { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 .question { font-size: 1.25rem; line-height: 1.3; font-weight: 600; margin: 0; }
-/* On a card the question sits right on top of the answers, the biggest text on screen. */
-.ask { flex: none; }
-/* The panel scrolls, and on a phone or a Mac its scrollbar overlays the right edge instead of
+/* On a card the question sits right on top of the answers, the biggest text on screen. It has one
+   dark panel whatever its length, so it never reads as one of the cream answer cards under it.
+   The panel scrolls, and on a phone or a Mac its scrollbar overlays the right edge instead of
    taking its own room, so the text keeps 12px clear of it (dap.27: it touched "papers."). */
-.ask-short { padding: 2px 12px 0 2px; }
+.ask { flex: none; background: var(--bg-2); color: var(--paper); border-radius: var(--radius); padding: 8px 12px; }
 .ask-short .question { font-size: var(--heading); line-height: 1.25; }
-.ask-card { padding: 12px var(--card-pad); }
+.ask .explain p { color: #c5cec9; }
 /* What the officer at this desk cares about, once, above the first question there. */
 .priority { margin: 0 0 6px; font-size: var(--text-small); line-height: 1.35; color: #c5cec9; }
-.ask-card .priority { color: var(--muted); }
 /* What this officer already knows, from the file: one small line above every desk question. */
 .known { margin: 0 0 6px; font-size: var(--text-small); line-height: 1.35; color: #c5cec9; }
-.ask-card .known { color: var(--muted); }
-.ask-short.inspection { padding-inline-start: 10px; }
 /* A caught claim: your own words and the fact that catches them, under the question. */
 .caught { margin: 8px 0 0; font-size: 1rem; line-height: 1.35; }
 .reaction .said { font-style: italic; }

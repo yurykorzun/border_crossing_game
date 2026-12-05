@@ -567,8 +567,8 @@ function Bulletin({ bulletin }: { bulletin: BulletinId }) {
 }
 
 /** True while a scroll box has content below its fold: on at large text, off once scrolled to the end. */
-function useMoreBelow() {
-  const ref = useRef<HTMLDivElement | null>(null);
+function useMoreBelow<T extends HTMLElement = HTMLDivElement>() {
+  const ref = useRef<T | null>(null);
   const [more, setMore] = useState(false);
   const check = () => {
     const el = ref.current;
@@ -967,7 +967,7 @@ function Queue({ next, s, still, readBefore, onRead, shown, setShown, onDone, on
   );
 }
 
-/** Questions up to this many characters ("Purpose of your visit?") show as a heading with no card. */
+/** Questions up to this many characters ("Purpose of your visit?") show as a bigger heading. */
 const SHORT_QUESTION = 40;
 
 /** First-run explanations (src/game/explain.ts), one short line each, under what triggered them. */
@@ -988,9 +988,9 @@ export function Panel({ s, dispatch, reduceWait, explain }: { s: RunState; dispa
   const id = sc.kind === 'encounter' || sc.kind === 'inspection' ? sc.id : '';
   const prefix = sc.kind === 'inspection' ? 'insp' : 'enc';
   const question = t(questionKey(s, prefix, id), questionVars(s, id));
-  // The question sits right on top of the answers: a short one is a big heading on its
-  // own, a longer one goes in a light card so it still reads as the officer speaking.
-  // A challenge card quotes what you said and the fact that catches it, so it always gets the card.
+  // The question sits right on top of the answers, in one dark panel whatever its length,
+  // so it never looks like the cream answer cards under it. A short one is a bigger heading.
+  // A challenge card quotes what you said and the fact that catches it, so it is never short.
   const caught = sc.kind === 'encounter' ? caughtLine(s, id) : undefined;
   const short = !caught && question.length <= SHORT_QUESTION;
   // On reaching a desk, one line says what this officer cares about.
@@ -1008,7 +1008,7 @@ export function Panel({ s, dispatch, reduceWait, explain }: { s: RunState; dispa
   const supervisor = supervisorLine(s);
   return (
     <>
-      <section className={`panel ask ${short ? 'ask-short' : 'paper ask-card'} ${sc.kind === 'inspection' ? 'inspection' : ''}`} aria-live="polite">
+      <section className={`panel ask ${short ? 'ask-short' : 'ask-card'} ${sc.kind === 'inspection' ? 'inspection' : ''}`} aria-live="polite">
         {finishing && !list && <p className="priority doomed">{t('ui.doomed')}</p>}
         {desk && !list && <p className="priority">{t(`officer.${desk}.priority`)}</p>}
         {supervisor && !list && <p className="known supervisor" data-supervisor>{t(supervisor)}</p>}
@@ -1159,8 +1159,10 @@ export function Ending({ s, onChoose, onRetry, onNext }: {
   const decided = decisive(s);
   const rest = unlistedHours(s);
   const linked = chains(s);
+  // The same hint as the packing list while the card runs on under the sticky buttons.
+  const { ref, more, onScroll } = useMoreBelow<HTMLElement>();
   return (
-    <main className={`ending ending-${ending}`}>
+    <main className={`ending ending-${ending}`} ref={ref} onScroll={onScroll}>
       <p className="setup-title">{t('ui.title')}</p>
       <section className="paper ending-card">
         <p className="mono outcome">{t(ending === 'turnedBack' ? 'ui.crossingRefused' : 'ui.crossingComplete')}</p>
@@ -1261,6 +1263,7 @@ export function Ending({ s, onChoose, onRetry, onNext }: {
       </section>
       {/* Sticky, so the next steps stay in view however long the story above runs (pfi.9). */}
       <div className="controls">
+        {more && <p className="more-below" aria-hidden>{t('ui.moreBelow')} <span>↓</span></p>}
         {/* The quiet buttons share one row, so the ending still fits the phone with all of them. */}
         <div className="ending-row">
           <button className="choice see-file" aria-haspopup="dialog" onClick={() => setStory(true)}>{t('ui.seeOnFile')}</button>
