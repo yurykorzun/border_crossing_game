@@ -144,7 +144,8 @@ async function answerCards(page: Page): Promise<AnswerCard[]> {
       const [label, line] = rows;
       const pieces = line ? [line, ...line.querySelectorAll<HTMLElement>('.consequence-text, .part')] : [];
       return {
-        rows: rows.map((r) => r.innerText),
+        // The space after a middot does not break (SEPARATOR_DRAWN), so read it as a plain space.
+        rows: rows.map((r) => r.innerText.replace(/ /g, ' ')),
         stacked: !!label && !!line && line.getBoundingClientRect().top >= label.getBoundingClientRect().bottom,
         labelWeight: label ? getComputedStyle(label).fontWeight : '',
         lineWeights: pieces.map((el) => getComputedStyle(el).fontWeight),
