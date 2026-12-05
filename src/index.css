@@ -742,8 +742,6 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 /* Drawn over the pictures: the passport queue's booth light, and what changes at the counter (CheckpointScene). */
 .booth-light { fill: var(--light-red); }
 .booth-light.go { fill: var(--light-green); }
-.art-bag-open { fill: var(--amber-paper); }
-.art-bag-lining { fill: #2a2420; }
 .art-paper { fill: var(--paper); }
 .art-paper-shade { fill: var(--paper-2); }
 
