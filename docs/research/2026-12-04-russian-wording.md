@@ -38,3 +38,5 @@ What changed:
 | officer.interview.priority | Этого офицера волнуют не бумаги, а то, кого вы знаете. | Этому офицеру важны не бумаги, а то, кого вы знаете. | «Волнуют» reads as worry; «важны» is the plain way to say it |
 | enc.i_family.why.label | Спросить, зачем им это | Спросить, зачем это нужно | «Им» reads as a group, but you talk to one officer |
 | enc.d_named.why.label | Спросить, зачем им это | Спросить, зачем это нужно | Same |
+| ui.untilLastBus | {hours} до последнего автобуса | {hours} до автобуса | The clock wrapped to two lines at 390 px next to «Внимание 0/3» (240 px of text in 168 px), and no layout fits it without pushing Scrutiny under the clock on every screen; the goal line and «Автобус ушёл» already say it is the last bus (bead border_crossing_game-9xq.3) |
+| departure:ui.untilLastBus | {hours} до последнего шаттла | {hours} до шаттла | Same clock, Departure level |

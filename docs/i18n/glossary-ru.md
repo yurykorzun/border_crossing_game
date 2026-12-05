@@ -18,6 +18,7 @@ Source: `src/i18n/en.ts` as proofread in 67a.9 (English names as of 2026-12-03, 
 2. The English "no em dash" rule is English style only. Russian uses a spaced dash ` — ` where grammar needs one (a missing verb, a dash between subject and predicate), never `--` and never an unspaced `—`.
 3. A count is a plural key with all four forms: `#one` (1 час), `#few` (2 часа), `#many` (5 часов), `#other` (1,5 часа).
 4. No Latin letters on screen. Halden Central and Orvek are written in Cyrillic.
+5. A number and its unit never split across lines: `ru.ts` joins them with a non-breaking space (`{n} час`, `{n} минут`), and `src/i18n/units.test.ts` checks every string. The tables below write a plain space.
 
 ## Grammatical case in a sentence
 

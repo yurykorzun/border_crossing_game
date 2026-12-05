@@ -813,9 +813,11 @@ function Run({ s, dispatch, data, setData, onChoose, onRetry, onNext, onStartOve
       )}
       {/* The tray stays on every run screen, so story, evidence and settings are always one tap away. */}
       <nav className="tools">
-        <button aria-haspopup="dialog" onClick={() => setSheet('story')}><Icon name="document" />{t('ui.myStory')}</button>
+        <button aria-haspopup="dialog" onClick={() => setSheet('story')}><Icon name="document" /><span className="tool-label">{t('ui.myStory')}</span></button>
+        {/* The count is a small badge after the label, so a long label never leaves it alone on a second line. */}
         <button aria-haspopup="dialog" onClick={() => setSheet('evidence')}>
-          <Icon name="folder" />{t('ui.evidence')} · {s.loadout.length - s.used.length}
+          <Icon name="folder" /><span className="tool-label">{t('ui.evidence')}</span>
+          <span className="tool-count">{s.loadout.length - s.used.length}</span>
         </button>
         {/* Gear only: the name is for screen readers, and the sheet's title says it again. */}
         <button className="tool-settings" aria-haspopup="dialog" aria-label={t('ui.settings')} onClick={() => setSheet('settings')}>

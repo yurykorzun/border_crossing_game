@@ -153,7 +153,7 @@ test('the run header, the tray and its pixel icons, at the first checkpoint', as
   const evidence = tools.getByRole('button', { name: /^Evidence/ });
   const settings = tools.getByRole('button', { name: 'Settings', exact: true });
   await expect(settings).toHaveText('');
-  await expect(evidence).toHaveText(`Evidence · ${CHARACTERS.lena.evidenceSlots}`);
+  await expect(evidence).toHaveAccessibleName(`Evidence ${CHARACTERS.lena.evidenceSlots}`); // the count is a corner badge, read after the label
   const width = async (l: typeof story) => (await l.boundingBox())!.width;
   expect(await width(settings)).toBeLessThan(await width(story));
   expect(await width(settings)).toBeLessThan(await width(evidence));

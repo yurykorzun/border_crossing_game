@@ -624,12 +624,23 @@ p { margin: 0 0 var(--gap); }
 }
 
 /* Bottom tray, on every run screen: My story and Evidence share the width, Settings is a gear on the end. */
-.tools { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--gap); flex: none; }
+/* Auto columns, so each label gets the width it needs: «Моя история» stays on one line at 390 px,
+   where two equal halves split it. A label longer than the row (larger text) still wraps. */
+.tools { display: grid; grid-template-columns: auto auto var(--tap-min); gap: var(--gap); flex: none; }
 .tools .tool-settings { width: var(--tap-min); padding: 0; }
 .tools .tool-settings .icon { width: 20px; height: 20px; }
+/* The count is a badge on the button's corner, so it takes no width from the label and is never left
+   alone on a second line («Документы / · 3»). */
+.tools .tool-count {
+  position: absolute; top: -10px; right: -4px;
+  min-width: 24px; padding: 0 7px; border-radius: 12px;
+  background: var(--bg-line); color: var(--bg); box-shadow: 0 0 0 2px var(--bg);
+  font-size: var(--text-small); font-weight: 700; line-height: 24px; text-align: center;
+}
 .tools button {
+  position: relative;
   min-height: var(--tap-min);
-  padding: 6px 8px;
+  padding: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -827,8 +838,10 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .decided-rest { margin: 0 0 6px; font-size: var(--text-small); line-height: 1.3; }
 .axes { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--paper-2); font-size: var(--text-small); line-height: 1.3; }
 .axis { margin: 0 0 2px; overflow-wrap: anywhere; }
-.ending-row { display: flex; gap: var(--gap); }
-.ending-row > button { flex: 1 1 0; min-width: 0; text-align: center; padding: 6px 8px; line-height: 1.25; }
+/* Each button is at least as wide as its longest word («пограничников»), so no word spills out of
+   its box; the row wraps only when the three of them cannot share the width (larger text). */
+.ending-row { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.ending-row > button { flex: 1 1 0; min-width: min-content; text-align: center; padding: 6px 8px; line-height: 1.25; }
 .ending .controls .see-file, .ending .controls .ending-row .retry, .ending .controls .ending-row .choose-crossing { background: transparent; color: var(--paper); align-items: center; justify-content: center; font-weight: 600; }
 .ending .controls > .primary { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 .ending-turnedBack .ending-card { border-top: 6px solid var(--danger-paper); }

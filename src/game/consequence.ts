@@ -34,6 +34,8 @@ export interface Consequence {
 
 export const MAX_PARTS = 3;
 export const SEPARATOR = ' · ';
+/** SEPARATOR as drawn under an answer: the space after the dot does not break, so a wrapped line never ends on «·». */
+export const SEPARATOR_DRAWN = ' · ';
 
 /** Most serious first. Picks the icon and decides what goes when there are more than 3 parts. */
 const SEVERITY: PartKind[] = ['medicine', 'miss', 'travel', 'contact', 'vouch', 'withdraw', 'scrutiny', 'check', 'time', 'card', 'fact', 'claim', 'perk', 'free', 'blocked'];
