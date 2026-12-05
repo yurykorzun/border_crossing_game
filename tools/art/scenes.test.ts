@@ -44,8 +44,8 @@ describe('public/art', () => {
     if (scene.model === 'qwen-edit') expect(json.scenes[scene.source ?? '']).toBeDefined();
     const size = webpSize(readFileSync(join(DIR, file)));
     expect(size, `${file} size against scenes.json out`).toEqual([scene.out.width, scene.out.height]);
-    // menu.webp is the start menu's own <img> (6j7.1); every other picture is a scene.
-    if (name !== 'menu') expect(ART[name as keyof typeof ART], `${file} in src/ui/art/pictures.ts`).toEqual(size);
+    // menu.webp and menu-wide.webp are the start menu's own <picture> (6j7.1, 9xq.2); every other picture is a scene.
+    if (name !== 'menu' && name !== 'menu-wide') expect(ART[name as keyof typeof ART], `${file} in src/ui/art/pictures.ts`).toEqual(size);
   });
 
   it('every scene the game draws has its file', () => {

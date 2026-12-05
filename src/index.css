@@ -161,6 +161,8 @@ p { margin: 0 0 var(--gap); }
 .menu-backdrop { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--bg); }
 /* On a short screen the crop takes the sky first, so the booth stays above the buttons. */
 .menu-art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 85%; }
+/* The <picture> around it only picks the file, so the picture sizes against the backdrop. */
+.menu-backdrop picture { display: contents; }
 /* Sized in px from each edge, because the text and the buttons are: about 160 px of name and
    premise at the top, about 200 px of buttons and the language row at the foot. */
 .menu-backdrop::after {
@@ -834,3 +836,39 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
   padding: 4px 10px; font-size: var(--text-small); line-height: 1.25;
 }
 .pack-scene .prep-message .msg-from { display: inline; margin-right: 6px; }
+
+/* ── Laptop and wide screens (9xq.2): at 1024 px and up the game uses the window instead of a
+   480 px phone column. A run screen goes two columns, the header and the scene on the left and the
+   question, the answers and the tray on the right, in a shell of at most 1200 px. The title, setup
+   and ending screens stay one column, centred, at most 720 px. The root size goes up an eighth, so
+   main text is about 20 px. Below 1024 px none of this applies, so the phone layout and its tests
+   stay as they are. */
+@media (min-width: 1024px) {
+  html { font-size: 112.5%; }
+  .shell { max-width: 1200px; padding-left: max(env(safe-area-inset-left), 24px); padding-right: max(env(safe-area-inset-right), 24px); }
+  .shell > .title-screen, .shell > .setup, .shell > .ending { width: 100%; max-width: 720px; margin-inline: auto; }
+  /* Grid on the run's own children, because the phone tests read them as direct children of
+     main.run. The right column starts level with the scene, under the header's row, and the last
+     row takes the spare height, so the tray stays right under the answers. A long card shrinks its
+     row and scrolls inside the panel, as on a phone. */
+  .run {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, auto) auto auto 1fr;
+    /* !important over the run's gap above, which is !important against .shell > main. */
+    column-gap: 24px !important;
+  }
+  .run > .strip { grid-column: 1; grid-row: 1; }
+  .run > .scene { grid-column: 1; grid-row: 2 / 6; height: auto; min-height: 0; }
+  .run > .panel { grid-column: 2; grid-row: 2; }
+  .run > .controls { grid-column: 2; grid-row: 3; }
+  .run > .tools { grid-column: 2; grid-row: 4; }
+  /* The queue's beat sits beside its scene now, not under it with the corners squared. */
+  .run > .queue-scene { border-radius: var(--radius); }
+  .run > .queue-beat { margin-top: 0; border-radius: var(--radius); }
+}
+/* The landscape menu picture (menu-wide.webp, the same media query as its <source> in App.tsx)
+   keeps the booth in the middle of the window. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .menu-art { object-position: 50% 70%; image-rendering: pixelated; }
+}

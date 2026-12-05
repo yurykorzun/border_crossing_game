@@ -241,7 +241,12 @@ export function Title({ saved, onStart, onResume, settings, onSettings, onLocale
   return (
     <main className="title-screen">
       <div className="menu-backdrop" aria-hidden="true">
-        <img className="menu-art" src={`${import.meta.env.BASE_URL}art/menu.webp`} alt="" width={720} height={1560} decoding="async" />
+        {/* Phones keep the tall picture; a laptop or wider window in landscape gets the wide one
+            (9xq.2), with the same media query as its object-position in src/index.css. */}
+        <picture>
+          <source media="(min-width: 1024px) and (orientation: landscape)" srcSet={`${import.meta.env.BASE_URL}art/menu-wide.webp`} width={1080} height={608} />
+          <img className="menu-art" src={`${import.meta.env.BASE_URL}art/menu.webp`} alt="" width={720} height={1560} decoding="async" />
+        </picture>
       </div>
       <div className="title-card">
         <p className="mono stamp-line">{t('ui.stamp')}</p>

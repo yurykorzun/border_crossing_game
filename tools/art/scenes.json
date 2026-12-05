@@ -1,5 +1,5 @@
 {
-  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants, and the four *supervisor edits (the counter during a secondary inspection), made and picked in the 9xq.8 session the same way.",
+  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants, and the four *supervisor edits (the counter during a secondary inspection), made and picked in the 9xq.8 session the same way, and menu-wide (the landscape menu for laptop and wide screens), picked from seeds 1 to 6 in the 9xq.2 session the same way.",
   "style": "Pixel art game scene, low resolution, chunky visible pixels, limited palette of muted green-greys, cream and one warm amber light, quiet uneasy mood, painterly shading, fictional country. Absolutely no text, letters, numbers, signs, logos or flags anywhere.",
   "webp": { "quality": 80, "tallWidth": 720, "wideWidth": 1080 },
   "scenes": {
@@ -8,6 +8,12 @@
       "prompt": "Tall vertical view of a lonely border crossing at night in light snow, seen from the road: a striped barrier, a small concrete booth with one warm amber lit window, a tall lamp post, dark pine forest and hills behind, empty sky above for a title, snow on the ground in the foreground.",
       "width": 768, "height": 1664, "seed": 4,
       "out": { "width": 720, "height": 1560 }
+    },
+    "menu-wide": {
+      "model": "flux3",
+      "prompt": "Wide landscape view of a lonely border crossing at night in light snow, seen from the road: a striped barrier across the road, a small concrete booth with one warm amber lit window in the middle of the picture, a tall lamp post, dark pine forest and low hills stretching to both sides, wide empty night sky across the top for a title, snow on the ground in the foreground.",
+      "width": 1536, "height": 864, "seed": 2,
+      "out": { "width": 1080, "height": 608 }
     },
     "traveler": {
       "model": "flux3",
