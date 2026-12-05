@@ -851,6 +851,11 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
   html { font-size: 112.5%; }
   .shell { max-width: 1200px; padding-left: max(env(safe-area-inset-left), 24px); padding-right: max(env(safe-area-inset-right), 24px); }
   .shell > .title-screen, .shell > .setup, .shell > .ending { width: 100%; max-width: 720px; margin-inline: auto; }
+  /* Packing: a card's topics and its Reveals line share one row under the name, because at the
+     larger text the six two-line cards ran past a 1280x800 window. A line too long for the row
+     still wraps to its own. */
+  .documents-step .doc-text { flex-flow: row wrap; column-gap: 16px; }
+  .documents-step .doc-name { flex-basis: 100%; }
   /* Grid on the run's own children, because the phone tests read them as direct children of
      main.run. The right column starts level with the scene, under the header's row, and the last
      row takes the spare height, so the tray stays right under the answers. A long card shrinks its
