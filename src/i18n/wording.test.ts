@@ -18,6 +18,16 @@ describe('ui.line.uses in Russian', () => {
   });
 });
 
+describe('ui.blocked.notFor in Russian', () => {
+  // «Не подходит: документы» put a singular verb next to a plural document, so the
+  // line has no verb to agree.
+  it('reads for a singular and a plural document', async () => {
+    await setLocale('ru');
+    expect(t('ui.blocked.notFor', { cardShort: 'motherLetter' })).toBe('Не по этому вопросу: письмо');
+    expect(t('ui.blocked.notFor', { cardShort: 'deed' })).toBe('Не по этому вопросу: документы');
+  });
+});
+
 /** Every preview of the kind "recorded as": what goes in the file if you pick the answer. */
 const RECORDED = [
   ...Object.keys(ru).filter((k) => /^(departure:)?claim\.\w+\.recorded$/.test(k)),

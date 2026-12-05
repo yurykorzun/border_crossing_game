@@ -222,7 +222,7 @@ export const ru: Record<string, string> = {
   'insp.finish.reaction': 'Она закрывает ваше досье. Дальше только печати и коридоры.',
   'ui.blocked.noCard': 'Нет подходящего документа',
   'ui.blocked.shown': 'Уже показано: {cardShort}',
-  'ui.blocked.notFor': 'Не подходит: {cardShort}',
+  'ui.blocked.notFor': 'Не по этому вопросу: {cardShort}',
   'ui.blocked.noContact': 'Больше некого назвать',
   'ui.blocked.noOther': 'На это больше никто не ответит',
   'ui.showDocument': 'Показать документ',

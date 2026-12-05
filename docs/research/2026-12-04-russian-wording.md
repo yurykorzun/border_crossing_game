@@ -6,7 +6,7 @@ How the wording was picked: `docs/i18n/glossary-ru.md` wins over the review's su
 
 What changed:
 
-1. The "uses" line under an answer said «Уйдёт: документы», a singular verb next to a plural document. «Используете: …» reads the same for «письмо» and «документы».
+1. The "uses" line under an answer said «Уйдёт: документы», a singular verb next to a plural document. «Используете: …» reads the same for «письмо» and «документы». The blocked line had the same problem («Не подходит: документы») and now reads «Не по этому вопросу: …», with no verb to agree.
 2. The previews under an answer mixed past («Записано как причина приезда») with future («Его имя попадёт в досье»), so an answer you have not picked read as if it already happened. Every "recorded as" preview is now future («Запишут как …»), including the "said aloud" branch of the same line.
 3. Four lines were calqued from English: a possessive Russian drops, «им» in a talk with one officer, and «волнуют» where «важны» is what people say.
 
@@ -15,6 +15,7 @@ What changed:
 | Key | Old | New | Why |
 |---|---|---|---|
 | ui.line.uses | Уйдёт: {cardShort} | Используете: {cardShort} | «Уйдёт: документы» breaks number agreement; a вы verb fits both |
+| ui.blocked.notFor | Не подходит: {cardShort} | Не по этому вопросу: {cardShort} | Same problem as the uses line («Не подходит: документы»), so the line drops the verb (bead border_crossing_game-qmf) |
 | claim.familyVisit.recorded | Записано как причина приезда | Запишут как причину приезда | Future, because the answer is not picked yet |
 | claim.shortTrip.recorded | Записано как причина приезда | Запишут как причину приезда | Same |
 | claim.hotelStay.recorded | Записано как место проживания | Запишут как место проживания | Same |
