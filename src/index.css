@@ -759,7 +759,6 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .booth-light { fill: var(--light-red); }
 .booth-light.go { fill: var(--light-green); }
 .art-paper { fill: var(--paper); }
-.art-paper-shade { fill: var(--paper-2); }
 /* The document you handed over, in the dim greenish paper of the painted counters. */
 .art-doc-paper { fill: #b4b398; }
 .art-doc-ink { fill: #3f463d; }

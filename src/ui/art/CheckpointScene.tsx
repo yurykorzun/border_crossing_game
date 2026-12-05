@@ -64,16 +64,15 @@ type Spot = readonly [number, number];
 
 /** Where each layer goes on each picture, in grid cells from its top left. `taken` is the
  * picture with your passport or box gone, an edit of `art` at the same size so the spots hold.
- * `supervisorFocus` keeps her face in view while she asks the questions; a bag search keeps
- * `focus`, because a phone's band cannot hold her face and the open suitcase at once.
+ * `supervisorFocus` keeps her face in view while she asks the questions.
  * `focus` keeps the officer's whole head in the phone's 200 px band (about half the picture's
  * height), so the document and the sheet sit high enough to stay in that band, and on the left,
  * clear of the time budget label on the band's lower right: in the clerk's hands at the booth,
  * in the inspector's hand and on his back table at customs. */
-const SPOTS: Record<Checkpoint, { art: ArtName; taken?: ArtName; focus: readonly [number, number]; supervisorFocus: readonly [number, number]; doc: Spot; writing: Spot; suitcase: Spot }> = {
-  passport: { art: 'booth', taken: 'boothaway', focus: [50, 26], supervisorFocus: [50, 22], doc: [28, 49], writing: [18, 50], suitcase: [3, 49] },
-  customs: { art: 'customs', taken: 'customsaway', focus: [50, 24], supervisorFocus: [50, 22], doc: [26, 37], writing: [7, 33], suitcase: [3, 58] },
-  interview: { art: 'interview', focus: [50, 50], supervisorFocus: [50, 20], doc: [18, 60], writing: [49, 56], suitcase: [56, 50] },
+const SPOTS: Record<Checkpoint, { art: ArtName; taken?: ArtName; focus: readonly [number, number]; supervisorFocus: readonly [number, number]; doc: Spot; writing: Spot }> = {
+  passport: { art: 'booth', taken: 'boothaway', focus: [50, 26], supervisorFocus: [50, 22], doc: [28, 49], writing: [18, 50] },
+  customs: { art: 'customs', taken: 'customsaway', focus: [50, 24], supervisorFocus: [50, 22], doc: [26, 37], writing: [7, 33] },
+  interview: { art: 'interview', focus: [50, 50], supervisorFocus: [50, 20], doc: [18, 60], writing: [49, 56] },
 };
 
 /** Each counter picture with the supervisor painted in, an edit of it at the same size so the
@@ -87,8 +86,8 @@ const WITH_SUPERVISOR: Partial<Record<ArtName, ArtName>> = {
 };
 
 /** Each supervisor picture again with your suitcase open on the counter, an edit of it at the
- * same size, for a bag search. This picture and SEARCH_FOCUS take the place of the `suitcase`
- * spot and `focus` in SPOTS while a bag search is open. */
+ * same size, for a bag search. This picture and SEARCH_FOCUS take the place of `art` and
+ * `focus` in SPOTS while a bag search is open. */
 const WITH_SUITCASE: Partial<Record<ArtName, ArtName>> = {
   boothsupervisor: 'boothsearch',
   customssupervisor: 'customssearch',
