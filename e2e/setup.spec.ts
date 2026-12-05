@@ -3,6 +3,8 @@ import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en';
 import { BULLETINS, CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, FIRST_RUN } from '../src/game/content/world';
 import { DEFAULT_LEVEL, LEVELS } from '../src/game/content/levels';
+import { SAMPLE_FILES } from '../src/game/carry';
+import { SAVE_KEY, freshSave } from '../src/game/save';
 import { openReturning, pickArrival } from './returning';
 
 // The three setup screens at 390x844: Choose your traveler, Pack your documents, Begin the crossing.
@@ -70,14 +72,14 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
     await expect(change).toBeVisible();
     await expect(back).toBeVisible();
     // Everything fits: no page scroll, all three buttons on screen and at least 52 px tall,
-    // and Back and Change documents side by side right under the primary.
+    // Change documents right under the primary, and Back in the top row as on every step.
     const m = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
       return {
         page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
         viewport: window.innerHeight,
         go: box('.begin-step .controls .primary'),
-        back: box('.begin-step .back-quiet'),
+        back: box('.begin-step > .step-nav .back'),
         change: box('.begin-step .change-docs'),
       };
     });
@@ -86,8 +88,8 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
       expect(b.height, `${name} height`).toBeGreaterThanOrEqual(52);
       expect(b.bottom, `${name} on screen`).toBeLessThanOrEqual(m.viewport);
     }
-    expect(Math.abs(m.back.top - m.change.top), 'Back and Change documents on one row').toBeLessThan(1);
-    expect(m.back.top - m.go.bottom, 'the row right under Begin').toBeLessThanOrEqual(16);
+    expect(m.back.bottom, 'Back above Begin').toBeLessThan(m.go.top);
+    expect(m.change.top - m.go.bottom, 'Change documents right under Begin').toBeLessThanOrEqual(16);
 
     // Change documents opens packing with the picks kept; Continue comes back here.
     await change.click();
@@ -148,6 +150,84 @@ test('one ending seen, one level open: Begin goes straight to the traveler, neve
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('purpose-of-visit-save') ?? '{}'));
   expect(saved.run.level).toBe('arrival');
   expect(saved.run.time).toBe(8);
+  expect(errors).toEqual([]);
+});
+
+// One look on every screen (9xq.6): the main action is the same amber button from the title to
+// the ending, and Back sits in one top-left row on every setup step, whatever the screen holds.
+test('the main button is one colour on every screen, and Back is in the same top-left place on every setup step', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  // Departure with Lena's saved file walks every setup step: traveler, Your file, packing, Before you cross.
+  await page.goto('./');
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, JSON.stringify({ ...freshSave(), endingsSeen: ['tooLate'], levelsFinished: ['arrival'], file: SAMPLE_FILES.lena })] as const);
+  await page.reload();
+
+  const colours: Record<string, string> = {};
+  const colour = async (where: string, selector: string) => {
+    const button = page.locator(selector);
+    await expect(button, where).toBeEnabled();
+    colours[where] = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
+  };
+  const backs: Record<string, { parent: string; inMain: boolean; x: number; y: number }> = {};
+  const back = async (where: string, screen: string) => {
+    const button = page.locator(`${screen} .back`);
+    await expect(button, where).toHaveCount(1);
+    backs[where] = await button.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { parent: el.parentElement!.className, inMain: el.parentElement!.parentElement!.tagName === 'MAIN', x: box.left, y: box.top };
+    });
+  };
+
+  await colour('title', '.title-screen .controls .primary');
+  await page.locator('.title-screen button.primary').click();
+  await page.locator('main.level-step button.level[data-level="departure"]').click();
+
+  await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
+  await back('traveler', 'main.traveler-step');
+  await page.locator('.traveler-step .controls button.primary').click();
+
+  await expect(page.locator('main.record-step button.record-continue')).toHaveText("Continue Lena's crossing");
+  await back('Your file', 'main.record-step');
+  await colour('Your file', 'main.record-step .controls .primary');
+  await page.locator('main.record-step button.record-continue').click();
+
+  await back('packing', 'main.documents-step');
+  const docs = page.locator('.documents-step .doc');
+  for (let i = 0; i < CHARACTERS.lena.evidenceSlots; i++) await docs.nth(i).click();
+  await colour('packing', 'main.documents-step .controls .primary');
+  await page.locator('.documents-step .controls button.primary').click();
+
+  await back('Before you cross', 'main.begin-step');
+  await colour('Before you cross', 'main.begin-step .controls .primary');
+  await page.locator('.begin-step .controls button.primary').click();
+
+  const run = page.locator('main.run');
+  await colour('queue', 'main.run .controls .primary');
+  // Leave the passport queue: the quickest way to an ending.
+  const turnBack = run.locator('.controls button.turn-back:not(.skip-read)');
+  for (let i = 0; i < 20 && !(await turnBack.isVisible()); i++) await run.locator('.controls button.primary').click();
+  await turnBack.click();
+  await run.locator('.controls button.primary').click();
+  await expect(page.locator('.ending-card')).toBeVisible();
+  await colour('ending', 'main.ending .controls > .primary');
+
+  // One computed background on all six, and it is the amber token, not the cream paper.
+  expect(Object.keys(colours)).toHaveLength(6);
+  for (const [where, c] of Object.entries(colours)) expect(c, where).toBe(colours.title);
+  expect(colours.title).toBe('rgb(217, 164, 65)');
+
+  // Back: the same row (a .step-nav straight under main) and the same box at the top left.
+  const viewport = page.viewportSize()!;
+  expect(Object.keys(backs)).toHaveLength(4);
+  for (const [where, b] of Object.entries(backs)) {
+    expect(b.parent, `${where}: Back's container`).toBe('step-nav');
+    expect(b.inMain, `${where}: the row sits straight under main`).toBe(true);
+    expect(b.x, `${where}: Back on the left`).toBeLessThan(viewport.width / 4);
+    expect(b.y, `${where}: Back at the top`).toBeLessThan(viewport.height / 10);
+    expect(Math.abs(b.x - backs.traveler.x), `${where}: same left edge as the traveler step`).toBeLessThanOrEqual(1);
+    expect(Math.abs(b.y - backs.traveler.y), `${where}: same top as the traveler step`).toBeLessThanOrEqual(1);
+  }
   expect(errors).toEqual([]);
 });
 
@@ -414,12 +494,12 @@ test('packing at large text: a "more below" cue until the list is scrolled to th
   await expect(docsScreen.locator('.doc').last()).toBeInViewport();
 });
 
-// One cue above the list says what officers are doing today, in place of a Relevant today
-// tag on each row (2026-11-09 design review). Names are 17-18 px and both detail lines 16 px.
+// The bulletin bar says what officers watch for today, once, and no row carries a Relevant
+// today tag (2026-11-09 design review). Names are 17-18 px and both detail lines 16 px.
 // The bulletin comes from the setup seed, so the test pins the seed's two sources for the
 // one click that draws it: seed 3, 4 and 5 give the bulletins in BULLETINS order.
 for (const [n, bulletin] of BULLETINS.entries()) {
-  test(`packing under the ${bulletin} bulletin: one cue above the list, no row tags, readable rows`, async ({ page }) => {
+  test(`packing under the ${bulletin} bulletin: the rule said once, no row tags, readable rows`, async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (err) => errors.push(err.message));
     await openReturning(page);
@@ -441,18 +521,15 @@ for (const [n, bulletin] of BULLETINS.entries()) {
     // The day's warning, then on a customs day a second line for cash.
     const also = (en as Record<string, string>)[`bulletin.${bulletin}.also`];
     await expect(docsScreen.getByRole('note', { name: "Today's bulletin" }).locator('.bulletin-line')).toHaveText(also ? [en[`bulletin.${bulletin}`], also] : [en[`bulletin.${bulletin}`]]);
-    // Exactly one cue, one sentence, and it sits between the bulletin and the list.
-    const cue = docsScreen.locator('.pack-cue');
-    await expect(cue).toHaveCount(1);
-    await expect(cue).toHaveText(en[`bulletin.${bulletin}.cue`]);
-    const sentence = (await cue.innerText()).trim();
-    expect(sentence.match(/[.!?]/g), sentence).toHaveLength(1);
+    // The day's rule is said once: the bulletin bar, and no second cue line repeating it.
+    await expect(docsScreen.locator('.bulletin')).toHaveCount(1);
+    await expect(docsScreen.locator('.pack-cue')).toHaveCount(0);
+    await expect(docsScreen).not.toContainText(en[`bulletin.${bulletin}.cue`]);
     const order = await page.evaluate(() => {
       const top = (s: string) => document.querySelector(`.documents-step ${s}`)!.getBoundingClientRect();
-      return { bulletin: top('.bulletin').bottom, cueTop: top('.pack-cue').top, cueBottom: top('.pack-cue').bottom, list: top('.cards.pick').top };
+      return { bulletin: top('.bulletin').bottom, list: top('.cards.pick').top };
     });
-    expect(order.cueTop, 'cue below the bulletin').toBeGreaterThanOrEqual(order.bulletin);
-    expect(order.cueBottom, 'cue above the list').toBeLessThanOrEqual(order.list);
+    expect(order.bulletin, 'bulletin above the list').toBeLessThanOrEqual(order.list);
     await expect(docsScreen.locator('.tag')).toHaveCount(0);
     await expect(docsScreen).not.toContainText('Relevant today');
 
@@ -473,7 +550,7 @@ for (const [n, bulletin] of BULLETINS.entries()) {
         expect(below!.y, `${id}: Reveals on its own line under the topics`).toBeGreaterThanOrEqual(topics!.y + topics!.height - 1);
       }
     }
-    // The cue and the bigger rows still fit: six rows and Continue with no scroll.
+    // The bigger rows still fit: six rows and Continue with no scroll.
     const scrolls = await page.evaluate(() => { const b = document.querySelector('.documents-step .setup-body')!; return b.scrollHeight - b.clientHeight; });
     expect(scrolls, `packing list scrolls under the ${bulletin} bulletin`).toBeLessThanOrEqual(0);
     await stepFits(page, `documents, ${bulletin} bulletin`);

@@ -293,6 +293,51 @@ test('the passport question: answers as speech or an action, one icon and one li
   expect(errors).toEqual([]);
 });
 
+/** WCAG relative luminance and contrast ratio of two rgb()/rgba() colours (alpha ignored). */
+function contrast(a: string, b: string): number {
+  const lum = (c: string) => {
+    const [r, g, bl] = c.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+      const s = Number(v) / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// An answer you cannot take (9xq.6): no paper card, so it reads as inactive at a glance,
+// and its text still reads at WCAG AA against what it sits on.
+test('a disabled answer looks clearly inactive next to an enabled one, and its text keeps 4.5:1', async ({ page }) => {
+  await page.goto('./');
+  const base = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
+  // The photo question: Lena packed nothing for it, so Show a document is disabled.
+  await openAt(page, { ...base, reaction: null, screen: { kind: 'encounter', id: 'p_photo' }, checkpoint: 0, slot: 1 });
+  await expect(page.locator('main.run .controls button.choice:disabled')).toHaveCount(1);
+  await expect(page.locator('main.run .controls button.choice:enabled').first()).toBeVisible();
+
+  const m = await page.evaluate(() => {
+    const opaque = (el: Element | null): string => {
+      for (; el; el = el.parentElement) {
+        const bg = getComputedStyle(el).backgroundColor;
+        if (!/rgba\(.*,\s*0\)$/.test(bg) && bg !== 'transparent') return bg;
+      }
+      return getComputedStyle(document.body).backgroundColor;
+    };
+    const on = document.querySelector('main.run .controls button.choice:enabled')!;
+    const off = document.querySelector('main.run .controls button.choice:disabled')!;
+    const texts = [...off.querySelectorAll('.choice-label, .consequence-text .part')].map((e) => getComputedStyle(e).color);
+    return { onBg: opaque(on), offBg: opaque(off), offOpacity: Number(getComputedStyle(off).opacity), texts };
+  });
+  // The stated margin: the disabled answer's background differs from an enabled card's by at
+  // least 3:1, so it is not one more cream card (paper against --paper-2 was 1.1:1).
+  expect(contrast(m.onBg, m.offBg), `enabled ${m.onBg} against disabled ${m.offBg}`).toBeGreaterThanOrEqual(3);
+  // Opacity is not how it says so, since that would also fade the text.
+  expect(m.offOpacity).toBe(1);
+  expect(m.texts.length).toBeGreaterThanOrEqual(2);
+  for (const c of m.texts) expect(contrast(c, m.offBg), `disabled text ${c} on ${m.offBg}`).toBeGreaterThanOrEqual(4.5);
+});
+
 test('the security interview with three answers fits at 390x844 with every line visible', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));

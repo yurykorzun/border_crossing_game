@@ -422,14 +422,9 @@ function RecordStep({ count, traveler, saved, seed, onBack, onPick }: {
   const [title, ...lines] = recordLines(showing);
   return (
     <main className="setup setup-step record-step">
+      <StepNav onBack={onBack} label={<PickOut text={t('ui.progress', { count, name: t('ui.record.title') })} part={count} />} />
       <div className="setup-body">
         <p className="setup-title">{t('ui.title')}</p>
-        <header className="step-head">
-          <div className="step-nav">
-            <BackButton onBack={onBack} />
-            <p className="stage-label"><PickOut text={t('ui.progress', { count, name: t('ui.record.title') })} part={count} /></p>
-          </div>
-        </header>
         {!saved && <p className="muted-dark record-none" data-record-none>{t('ui.record.noFile', { traveler: name })}</p>}
         <section className="paper file-record" data-record={showing === standin ? 'standin' : 'saved'}>
           <h2>{showing === standin ? t('ui.record.standinTitle') : t(title.key)}</h2>
@@ -477,12 +472,22 @@ function LevelStep({ levelsFinished, onPick }: { levelsFinished: readonly LevelI
   );
 }
 
-/** Back on setup screens: a quiet control, so only the forward action reads as primary. */
-function BackButton({ onBack }: { onBack: () => void }) {
+/**
+ * The top row of every setup step: Back on the left as a quiet control, so only the forward
+ * action reads as primary, and the step on the right. It sits above the screen's centred
+ * block, so Back is in the same top-left place on every step.
+ */
+function StepNav({ onBack, label }: { onBack?: () => void; label?: React.ReactNode }) {
+  if (!onBack && !label) return null;
   return (
-    <button type="button" className="back" onClick={onBack}>
-      <span aria-hidden>‹ </span>{t('ui.back')}
-    </button>
+    <div className="step-nav">
+      {onBack ? (
+        <button type="button" className="back" onClick={onBack}>
+          <span aria-hidden>‹ </span>{t('ui.back')}
+        </button>
+      ) : <span />}
+      {label && <p className="stage-label">{label}</p>}
+    </div>
   );
 }
 
@@ -504,6 +509,7 @@ export function DocumentsStep({ count, character, bulletin, picked, setPicked, o
 
   return (
     <main className="setup setup-step documents-step">
+      <StepNav onBack={onBack} label={count ? <PickOut text={t('ui.progress', { count, name: t('ui.preparation') })} part={count} /> : t('ui.preparation')} />
       <div className="setup-body" ref={bodyRef} onScroll={onScroll}>
         <div className="pack-scene">
           <Desk />
@@ -514,18 +520,13 @@ export function DocumentsStep({ count, character, bulletin, picked, setPicked, o
           </p>
         </div>
         <header className="step-head">
-          <div className="step-nav">
-            <BackButton onBack={onBack} />
-            <p className="stage-label">{count ? <PickOut text={t('ui.progress', { count, name: t('ui.preparation') })} part={count} /> : t('ui.preparation')}</p>
-          </div>
           <div className="pack-title">
             <h2 className="on-dark">{t('ui.prepareDocuments')}</h2>
             <p className="pack-count" aria-live="polite">{t('ui.picked', { picked: picked.length, count: slots })}</p>
           </div>
         </header>
+        {/* The day's rule once, in the bar: a second line under it only repeated it. */}
         <Bulletin bulletin={bulletin} />
-        {/* One cue for the whole list, in place of a tag on each row: what officers are doing today. */}
-        <p className="pack-cue">{t(`bulletin.${bulletin}.cue`)}</p>
         <ul className="cards pick" aria-label={t('ui.prepareDocuments')}>
           {EVIDENCE_IDS.map((id) => (
             <li key={id}>
@@ -588,7 +589,7 @@ function useMoreBelow<T extends HTMLElement = HTMLDivElement>() {
 
 /**
  * Setup 4, the final check: the mission in four short lines, who you cross as and what
- * you packed, then Begin the crossing with Change documents and Back beside it.
+ * you packed, then Begin the crossing with Change documents under it. Back is in the top row, as on every step.
  * The hours come from the level data. Cash and the phone wait until they matter.
  * A same-setup retry has no Back or Change documents, and shows the day's `bulletin`
  * again, since it is the same day.
@@ -607,11 +608,11 @@ export function BeginStep({ count, level, picked, traveler, bulletin, onBack, on
   const goal = LEVELS[level];
   return (
     <main className={`setup setup-step begin-step ${bulletin ? 'same-setup' : ''}`}>
+      {/* The count alone, since the heading names the screen. */}
+      <StepNav onBack={onBack} label={count && <PickOut text={count} part={count} />} />
       <div className="setup-body">
         <div className="begin-scene"><RoadToBorder /></div>
         <header className="step-head">
-          {/* The count alone, since the heading names the screen. */}
-          {count && <p className="stage-label"><PickOut text={count} part={count} /></p>}
           <h2 className="on-dark">{t('ui.beforeYouCross')}</h2>
           {bulletin && <p className="muted-dark">{t('ui.sameSetup')}</p>}
         </header>
@@ -634,12 +635,7 @@ export function BeginStep({ count, level, picked, traveler, bulletin, onBack, on
       </div>
       <div className="controls">
         <button className="primary" onClick={onBegin}>{t('ui.beginCrossing')}</button>
-        {(onBack || onChangeDocuments) && (
-          <div className="begin-more">
-            {onBack && <button type="button" className="quiet back-quiet" onClick={onBack}><span aria-hidden>‹ </span>{t('ui.back')}</button>}
-            {onChangeDocuments && <button type="button" className="quiet change-docs" onClick={onChangeDocuments}>{t('ui.changeDocuments')}</button>}
-          </div>
-        )}
+        {onChangeDocuments && <button type="button" className="quiet change-docs" onClick={onChangeDocuments}>{t('ui.changeDocuments')}</button>}
       </div>
     </main>
   );
@@ -682,14 +678,11 @@ export function TravelerStep({ initial, count, onBack, onContinue }: { initial: 
 
   return (
     <main className="setup traveler-step">
+      <StepNav onBack={onBack} label={<PickOut text={t('ui.progress', { count, name: t('ui.traveler') })} part={count} />} />
       <div className="setup-body">
         <p className="setup-title">{t('ui.title')}</p>
         <div className="traveler-scene"><BorderPost /></div>
         <header className="step-head">
-          <div className="step-nav">
-            <BackButton onBack={onBack} />
-            <p className="stage-label"><PickOut text={t('ui.progress', { count, name: t('ui.traveler') })} part={count} /></p>
-          </div>
           <h2 className="premise">{t('ui.premise')}</h2>
         </header>
         <div className="travelers" role="radiogroup" aria-label={t('ui.pickCharacter')}>

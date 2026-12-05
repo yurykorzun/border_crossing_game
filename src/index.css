@@ -91,6 +91,11 @@ p { margin: 0 0 var(--gap); }
 .traveler-step > :first-child { margin-top: auto; }
 .setup-step > :last-child,
 .traveler-step > :last-child { margin-bottom: auto; }
+/* Back's row stays at the top of the screen, and the block under it takes the spare height. */
+.setup-step > .step-nav,
+.traveler-step > .step-nav { margin-top: 0; }
+.setup-step > .step-nav + *,
+.traveler-step > .step-nav + * { margin-top: auto; }
 
 .paper {
   background: var(--paper);
@@ -108,9 +113,11 @@ p { margin: 0 0 var(--gap); }
   cursor: pointer;
   text-align: start;
 }
+/* The screen's one main action is amber on every screen: amber marks attention (docs/plan.md "UI rules"). */
 .primary {
-  background: var(--paper);
-  color: var(--navy);
+  background: var(--amber-dark);
+  border-color: var(--amber-dark);
+  color: var(--ink);
   font-weight: 600;
   text-align: center;
   padding: 12px 16px;
@@ -138,7 +145,10 @@ p { margin: 0 0 var(--gap); }
   transition: transform 120ms ease-out;
 }
 .choice:active:not(:disabled) { transform: scale(0.98); }
-.choice:disabled { background: var(--paper-2); color: var(--muted); cursor: default; }
+/* An answer you cannot take is no card at all: an outline on the dark ground, its text light
+   enough to read (at least 4.5:1 on --bg), so it never looks like a paper button you can tap. */
+.choice:disabled { background: transparent; border: 1px dashed #8c9690; color: #c5cec9; cursor: default; }
+.choice:disabled .consequence, .choice:disabled .part { color: #c5cec9; }
 .choice-label { font-weight: 600; }
 .choice-sub { font-size: var(--text-small); color: var(--muted); }
 .primary:focus-visible, .choice:focus-visible, .tools button:focus-visible { outline: 3px solid var(--amber-dark); outline-offset: 2px; }
@@ -193,7 +203,6 @@ p { margin: 0 0 var(--gap); }
 .sheet .language[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: var(--paper); }
 .title-screen .controls button { min-height: var(--tap); }
 .title-screen .controls .quiet { background: rgb(20 26 23 / 0.55); }
-.title-screen .controls .primary { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 /* Quiet secondary buttons (Settings, New crossing): outlined on the dark ground, like Turn back. */
 .quiet {
   min-height: var(--tap-min);
@@ -263,7 +272,7 @@ p { margin: 0 0 var(--gap); }
   cursor: pointer;
 }
 .back:focus-visible { outline: 3px solid var(--amber-dark); outline-offset: 2px; }
-/* Packing (DocumentsStep): scene slot, stage, title and count, bulletin, the cue, six rows (topics, then Reveals), each line unwrapped.
+/* Packing (DocumentsStep): scene slot, title and count, bulletin, six rows (topics, then Reveals), each line unwrapped.
    The scene is as tall as the picture at phone width (1080x270 at 358 px is 90 px), and the one
    message sits on its right, so the desk on the left shows. A longer message grows the scene. */
 .pack-scene {
@@ -278,7 +287,8 @@ p { margin: 0 0 var(--gap); }
   overflow: hidden;
   background: var(--wall);
 }
-.step-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+/* Back and the step, one row at the top of every setup step, above the centred block (StepNav). */
+.step-nav { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
 .stage-label { margin: 0; font-family: var(--mono); font-size: 0.9rem; letter-spacing: 0.06em; font-variant-caps: all-small-caps; color: #c5cec9; }
 .pack-count { margin: 0; font-size: var(--text-small); color: #c5cec9; }
 .documents-step .setup-body { gap: 8px; }
@@ -298,8 +308,6 @@ p { margin: 0 0 var(--gap); }
 /* Names at 18px and both detail lines at 16px at the default text size (2026-11-09 design review). */
 .doc-text strong { color: var(--navy); font-size: var(--text); line-height: 1.2; }
 .doc-detail { font-size: var(--text-small); color: var(--muted); line-height: 1.2; }
-/* The one cue above the list: plain text, no badge, because it explains the bulletin and promises nothing. */
-.pack-cue { margin: 0; font-size: var(--text-small); line-height: 1.35; color: var(--paper); }
 .checkbox {
   flex: none;
   width: 22px;
@@ -315,8 +323,6 @@ p { margin: 0 0 var(--gap); }
 .checkbox .icon { width: 14px; height: 14px; }
 .pick .doc:focus-visible { outline: 3px solid var(--amber-dark); outline-offset: 2px; }
 .more-below { margin: 0; text-align: center; font-size: var(--text-small); color: var(--amber-dark); }
-/* Continue is the one strong action here, so it is amber once you can take it. */
-.documents-step .controls .primary:enabled { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 /* Before you cross (BeginStep): the mission card, then who you are and what you packed, then the buttons. */
 .mission h3 { font-size: var(--text); margin-bottom: 4px; }
 .mission p:last-child { margin-bottom: 0; }
@@ -325,9 +331,6 @@ p { margin: 0 0 var(--gap); }
 .begin-traveler p { margin: 0; }
 .begin-who { font-weight: 600; }
 .begin-complication { font-size: var(--text-small); }
-/* Back and Change documents, side by side under Begin the crossing; Back takes only its width. */
-.begin-more { display: grid; grid-template-columns: auto 1fr; gap: var(--gap); }
-.begin-step .controls .primary { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 /* Traveler (TravelerStep): title, scene slot, stage, premise heading, two cards, history link. */
 /* The level list (LevelStep): one paper button per level, a tap starts it. */
 .levels { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--gap); }
@@ -426,8 +429,6 @@ p { margin: 0 0 var(--gap); }
 .traveler-details dt { font-weight: 600; }
 .traveler-details dd { margin: 0; }
 .history-background { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; }
-/* Continue is the one strong action here, so it is amber once you can take it. */
-.traveler-step .controls .primary:enabled { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 
 /* ── Run: header / scene / question / answers / tray, like standing at a border counter */
 .run { gap: var(--gap) !important; }
@@ -581,7 +582,6 @@ p { margin: 0 0 var(--gap); }
 .inspection { border-inline-start: 6px solid var(--danger-paper); }
 .waiting { cursor: pointer; }
 .waiting .beat { margin: 8px 0 0; color: var(--muted); }
-.controls .wait-go { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 .skip { font-size: var(--text-small); margin: 10px 0 0; }
 @media (prefers-reduced-motion: no-preference) {
   .waiting .beat, .reaction p, .change, .queue-beat .msg { animation: fade-in 400ms ease-out both; }
@@ -840,7 +840,6 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .ending-row { display: flex; flex-wrap: wrap; gap: var(--gap); }
 .ending-row > button { flex: 1 1 0; min-width: min-content; text-align: center; padding: 6px 8px; line-height: 1.25; }
 .ending .controls .see-file, .ending .controls .ending-row .retry, .ending .controls .ending-row .choose-crossing { background: transparent; color: var(--paper); align-items: center; justify-content: center; font-weight: 600; }
-.ending .controls > .primary { background: var(--amber-dark); border-color: var(--amber-dark); color: var(--ink); }
 .ending-turnedBack .ending-card { border-top: 6px solid var(--danger-paper); }
 .ending-tooLate .ending-card, .ending-homeAtCost .ending-card { border-top: 6px solid var(--amber-paper); }
 .ending-homeInTime .ending-card { border-top: 6px solid var(--navy); }
