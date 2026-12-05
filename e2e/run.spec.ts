@@ -270,6 +270,8 @@ test('My story shows which desk knows each fact', async ({ page }) => {
   const widths = await sheet.locator('.story-section').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
   expect(widths).toHaveLength(5);
   for (const w of widths) expect(w, 'My story section width').toBeGreaterThanOrEqual(300);
+  // Each name starts with a capital, like every other entry on the sheet (9xq.9).
+  await expect(sheet.locator('.people .name')).toHaveText(['Your mother', 'Your cousin Ilya']);
   // Each contact's abilities, from the table in src/game/content/world.ts.
   await expect(sheet.locator('.people .can')).toHaveText([
     'Can confirm: address, why you came, prescription',

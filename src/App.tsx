@@ -4,7 +4,7 @@
 // one bot run on screen, one step a second, and saves nothing. &seed=<n> picks the run.
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { LOCALE_IDS, getLocale, has, setLocale, setStory, t, tn } from './i18n';
+import { LOCALE_IDS, capitalize, getLocale, has, setLocale, setStory, t, tn } from './i18n';
 import type { Locale } from './i18n';
 import { afford, answerKey, canFinish, canTurnBack, chooseAction, deskIntro, endingFor, endingText, inspectionReason, knownLine, newRun, observation, options, remindLine, setupOf, shownCheckpoint, supervisorLine, waitActions, waitKey } from './game/engine';
 import { playStep } from './game/play';
@@ -1289,9 +1289,4 @@ function resultRows(s: RunState): { label: string; value: string; tone: 'plain' 
       tone: contact.tone,
     },
   ];
-}
-
-/** Contact names start lowercase ("your brother Tom") so they read mid-sentence. */
-function capitalize(text: string): string {
-  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
 }
