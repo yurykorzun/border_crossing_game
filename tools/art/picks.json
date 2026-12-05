@@ -15,5 +15,6 @@
   "bus": "bus_2.png",
   "busempty": "busempty_2.png",
   "ward": "ward_1.png",
-  "plane": "plane_2.png"
+  "plane": "plane_2.png",
+  "menu-wide": "menuwide_2.png (picked in the 9xq.2 session from seeds 1 to 6, for Yury to swap)"
 }
