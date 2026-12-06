@@ -521,56 +521,31 @@ test('Before you cross shows the road to the border above the heading, and Begin
   expect(errors).toEqual([]);
 });
 
-for (const reduceMotion of [false, true]) {
-  test(`showing the letter puts a document on the clerk's side${reduceMotion ? ', with no animation under Reduce motion' : ''}`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on('pageerror', (err) => errors.push(err.message));
-    await page.goto('./');
-    const base = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
-    const run: RunState = { ...base, reaction: null, screen: { kind: 'encounter', id: 'p_purpose' }, checkpoint: 0, slot: 1 };
-    const save = { ...freshSave(), run };
-    save.settings = { ...save.settings, reduceMotion };
-    await openSaved(page, save);
+// Nothing is drawn over the counter picture when you act: a document sprite and a sheet with a
+// pen used to be, and on the painting both read as broken pixels. The card's text says it.
+test('showing the letter draws nothing over the clerk picture, and the card says what happened', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('./');
+  const base = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
+  const run: RunState = { ...base, reaction: null, screen: { kind: 'encounter', id: 'p_purpose' }, checkpoint: 0, slot: 1 };
+  await openSaved(page, { ...freshSave(), run });
 
-    const scene = page.locator('main.run .scene [data-scene="passport"]');
-    await expect(scene).toBeVisible();
-    await expect(scene.locator('[data-doc]')).toHaveCount(0);
-    await page.getByRole('button', { name: "Show your mother's letter" }).click();
-    await expect(page.locator('main.run .panel.reaction')).toBeVisible();
-    const doc = scene.locator('[data-doc]');
-    await expect(doc).toHaveCount(1);
-    await expect(doc).toBeVisible();
-    const running = await doc.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
-    if (reduceMotion) expect(running, 'animations on the document under Reduce motion').toBe(0);
-    await expectFits(page, 'reaction to the letter');
-    await expectDocPlaced(page, 'reaction to the letter');
+  const scene = page.locator('main.run .scene [data-scene="passport"]');
+  await expect(scene).toBeVisible();
+  await page.getByRole('button', { name: "Show your mother's letter" }).click();
+  const reaction = page.locator('main.run .panel.reaction');
+  await expect(reaction).toBeVisible();
+  await expect(reaction.locator('.story-beat .said').first()).not.toBeEmpty();
+  await expect(scene.locator('img')).toHaveCount(1);
+  await expect(scene.locator('svg')).toHaveCount(0);
+  await expectFits(page, 'reaction to the letter');
 
-    // The document stays on the counter for the next question, where the time budget label is back.
-    await page.locator('main.run .controls button.primary').click();
-    await expect(page.locator('main.run .scene .afford-label')).toBeVisible();
-    await expect(doc).toBeVisible();
-    await expectDocPlaced(page, 'the next question');
-    expect(errors).toEqual([]);
-  });
-}
-
-/** The handed-over document lies wholly inside the scene and clear of the time budget label. */
-async function expectDocPlaced(page: Page, where: string) {
-  // With motion on, the document slides in for 700 ms; measure where it comes to rest.
-  await page.locator('main.run .scene [data-doc]').evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
-  const scene = (await page.locator('main.run .scene').boundingBox())!;
-  const doc = (await page.locator('main.run .scene [data-doc]').boundingBox())!;
-  expect(doc.x, `${where}: document inside the scene on the left`).toBeGreaterThanOrEqual(scene.x);
-  expect(doc.y, `${where}: document inside the scene at the top`).toBeGreaterThanOrEqual(scene.y);
-  expect(doc.x + doc.width, `${where}: document inside the scene on the right`).toBeLessThanOrEqual(scene.x + scene.width);
-  expect(doc.y + doc.height, `${where}: document inside the scene at the bottom`).toBeLessThanOrEqual(scene.y + scene.height);
-  const label = page.locator('main.run .scene .afford-label');
-  if (await label.count()) {
-    const a = (await label.boundingBox())!;
-    const apart = doc.x + doc.width <= a.x || a.x + a.width <= doc.x || doc.y + doc.height <= a.y || a.y + a.height <= doc.y;
-    expect(apart, `${where}: document clear of the time budget label`).toBe(true);
-  }
-}
+  await page.locator('main.run .controls button.primary').click();
+  await expect(page.locator('main.run .scene .afford-label')).toBeVisible();
+  await expect(scene.locator('svg')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
 
 // The counter pictures keep the officer's head in the phone's band: the clerk's whole head at
 // the booth, the inspector's head at customs. These are the tuned focus points, so a change to

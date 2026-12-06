@@ -2,7 +2,7 @@
 // A picture covers its box like `object-fit: cover`, and `focus` says which point of it stays
 // in view when the box crops it. The frame inside the box is the picture's own size and shape,
 // so an SVG layer drawn over it (`layer`, in the layer's own grid) lands on the same spot of the
-// picture whatever the crop: the counter scenes draw what changes after you act this way.
+// picture whatever the crop: the passport queue draws its booth light this way.
 
 import type { CSSProperties, ReactNode } from 'react';
 import { ART, artSrc } from './pictures';

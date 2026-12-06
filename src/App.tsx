@@ -760,7 +760,6 @@ function Run({ s, dispatch, data, setData, onChoose, onRetry, onNext, onStartOve
 }) {
   const [sheet, setSheet] = useState<'story' | 'evidence' | 'scrutiny' | 'settings' | null>(null);
   const [beats, setBeats] = useState({ at: '', n: 1 });
-  const usedBefore = useUsedBefore(s);
   const readBefore = useReadBefore(s.seed, data.beatsSeen);
   const explain = useExplanations(s, data.explained, setData);
   // The last officer line still shows before the ending card.
@@ -775,8 +774,6 @@ function Run({ s, dispatch, data, setData, onChoose, onRetry, onNext, onStartOve
   const queueAt = `${s.seed}.${queue}`;
   const queueShown = beats.at === queueAt ? beats.n : 1;
   const sceneState: SceneState = {
-    handedOver: s.used.length > (usedBefore[sceneAt] ?? s.used.length),
-    writing: !!s.reaction && (s.changes ?? []).some((c) => c.key.startsWith('change.onFile.')),
     away: s.screen.kind === 'wait',
     medicine: s.medicine,
     // The supervisor comes in with the inspection card, not with the desk's reaction before it.
@@ -864,21 +861,6 @@ function useExplanations(s: RunState, explained: readonly string[], setData: Rea
     if (ids.length) setData((d) => ({ ...d, explained: markShown(d.explained, ids) }));
   }, [ids, setData]);
   return ids;
-}
-
-/**
- * How many documents were already used when each checkpoint began, so the scene shows
- * only the ones handed over at this counter. Nothing is used before the first one; after
- * a reload the count starts from what is used by then.
- */
-function useUsedBefore(s: RunState): Record<number, number> {
-  const [seen, setSeen] = useState<{ seed: number; at: Record<number, number> }>(() => ({ seed: s.seed, at: { 0: 0 } }));
-  const cp = Math.min(s.checkpoint, 2);
-  let now = seen.seed === s.seed ? seen : { seed: s.seed, at: { 0: 0 } };
-  if (!(cp in now.at)) now = { ...now, at: { ...now.at, [cp]: s.used.length } };
-  // Adjusting state while rendering, as React allows for values derived from earlier renders.
-  if (now !== seen) setSeen(now);
-  return now.at;
 }
 
 /**

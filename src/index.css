@@ -27,7 +27,7 @@
   --floor: #3a4640;
   --booth: #26302c;
   --glass: #9fb8bf;
-  --light-red: #e0533f;
+  --light-amber: #f2a93b;
   --light-green: #5fd07a;
   --sans: 'IBM Plex Sans Variable', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
@@ -532,14 +532,6 @@ p { margin: 0 0 var(--gap); }
   font-size: var(--text-small);
   line-height: 1.35;
 }
-/* What just changed at the counter: your document slides under the glass, the pen moves.
-   With Reduce motion (the setting or the system) only the end state shows. */
-@media (prefers-reduced-motion: no-preference) {
-  .scene:not(.still) .scene-doc { animation: slide-under 700ms ease-out both; }
-  .scene:not(.still) .scene-pen { animation: pen 900ms steps(2) 3; }
-}
-@keyframes slide-under { from { transform: translate(6px, 12px); } to { transform: none; } }
-@keyframes pen { 50% { transform: translateX(-2px); } }
 /* Fluorescent flicker: opacity of a faint tint only, at most ~2 dips a second,
    under 5% change, never red (WCAG 2.3.1). Off with reduced motion. */
 .flicker { position: absolute; inset: 0; background: #f6f8e8; opacity: 0.04; pointer-events: none; }
@@ -752,13 +744,12 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .art-ink { fill: var(--ink); }
 .art-stamp { opacity: 0.75; }
 .art-stamp-ink { fill: var(--danger-paper); }
-/* Drawn over the pictures: the passport queue's booth light, and what changes at the counter (CheckpointScene). */
-.booth-light { fill: var(--light-red); }
-.booth-light.go { fill: var(--light-green); }
-.art-paper { fill: var(--paper); }
-/* The document you handed over, in the dim greenish paper of the painted counters. */
-.art-doc-paper { fill: #b4b398; }
-.art-doc-ink { fill: #3f463d; }
+/* Drawn over the passport queue picture: the booth light, a soft glow over the painted lamp
+   that its gradient takes from `color`. Amber like the lamp until "Next.", then green. A flat
+   block here read as broken pixels on the painting. */
+.booth-light { color: var(--light-amber); }
+.booth-light.go { color: var(--light-green); }
+.booth-light stop { stop-color: currentColor; }
 
 /* ── Ending */
 .ending { overflow-y: auto; }

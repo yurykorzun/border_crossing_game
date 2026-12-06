@@ -110,9 +110,10 @@ for (const [id, own, other] of [['lena', 'Ilya', 'Tom'], ['mark', 'Tom', 'Ilya']
     await expect(page.locator('dialog.sheet[open]')).toHaveCount(0);
 
     // 5. A tap on the message works too: the clerk's "Next." replaces it, and the booth
-    // light changes, red to green.
+    // light changes, red to green. It is a soft glow over the painted lamp, so its colour is
+    // the colour its gradient stops take.
     const light = scene.locator('.queue-art .booth-light');
-    const fill = () => light.evaluate((el) => getComputedStyle(el).fill);
+    const fill = () => light.locator('stop').first().evaluate((el) => getComputedStyle(el).stopColor);
     await expect(light).toHaveAttribute('data-light', 'red');
     const red = await fill();
     await beat.click();
