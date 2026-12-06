@@ -762,8 +762,10 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 
 /* ── Ending */
 .ending { overflow-y: auto; }
-/* Sticky at the bottom of the scrolling ending, so Play again stays in view on the longest card (pfi.9). */
-.ending .controls { margin-top: auto; position: sticky; bottom: 0; background: var(--bg); padding-top: 4px; }
+/* Sticky at the bottom of the scrolling ending, so Play again stays in view on the longest card (pfi.9).
+   No auto top margin, because a card shorter than the window should keep its buttons right under
+   it instead of at the window's foot (k5c, 2560x1300). Sticky alone still pins them while the card runs on. */
+.ending .controls { position: sticky; bottom: 0; background: var(--bg); padding-top: 4px; }
 /* The arrival scene under the ending's name: a short strip of the picture around its focus
    (JourneyScenes), then one paragraph. */
 .ending-scene {
