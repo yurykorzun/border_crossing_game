@@ -1,7 +1,7 @@
 {
-  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants, and the four *supervisor edits (the counter during a secondary inspection), made and picked in the 9xq.8 session the same way, and menu-wide (the landscape menu for laptop and wide screens), picked from seeds 1 to 6 in the 9xq.2 session the same way.",
+  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants, and the four *supervisor edits (the counter during a secondary inspection), made and picked in the 9xq.8 session the same way, and menu-wide (the landscape menu for laptop and wide screens), picked from seeds 1 to 6 in the 9xq.2 session the same way, and the two traveler portraits (portraitlena, portraitmark), picked from seeds 1 to 6 in the 57b session the same way.",
   "style": "Pixel art game scene, low resolution, chunky visible pixels, limited palette of muted green-greys, cream and one warm amber light, quiet uneasy mood, painterly shading, fictional country. Absolutely no text, letters, numbers, signs, logos or flags anywhere.",
-  "webp": { "quality": 80, "tallWidth": 720, "wideWidth": 1080 },
+  "webp": { "quality": 80 },
   "scenes": {
     "menu": {
       "model": "flux3",
@@ -181,6 +181,18 @@
       "prompt": "Wide view through an airplane window at night: a wing tip light, the dark ground below with scattered warm town lights, a tired reflection in the glass.",
       "width": 1280, "height": 608, "seed": 2,
       "out": { "width": 1080, "height": 513 }
+    },
+    "portraitlena": {
+      "model": "flux3",
+      "prompt": "Head and shoulders passport photo portrait of a woman in her thirties, an accountant, shoulder length straight brown hair with a side fringe, a calm tired face looking straight at the viewer, a dark grey-green coat over a cream blouse collar, plain muted green-grey wall behind, lit from one side by a warm amber lamp, the rest in soft shadow.",
+      "width": 800, "height": 960, "seed": 6,
+      "out": { "width": 240, "height": 288 }
+    },
+    "portraitmark": {
+      "model": "flux3",
+      "prompt": "Head and shoulders passport photo portrait of a man in his late thirties, short dark hair and dark stubble, a guarded tired face looking straight at the viewer, a dark charcoal coat over a cream shirt collar, plain muted green-grey wall behind, lit from one side by a warm amber lamp, the rest in soft shadow.",
+      "width": 800, "height": 960, "seed": 3,
+      "out": { "width": 240, "height": 288 }
     }
   }
 }
