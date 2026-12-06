@@ -14,14 +14,6 @@
   --danger-dark: #ff8a7a;
   --danger-paper: #a3262a;
   /* Pixel art (src/ui/art): muted, so the cream panels stay the brightest thing on screen. */
-  --skin: #d9b391;
-  --skin-shade: #b98f6c;
-  --hair-lena: #6b4a33;
-  --hair-mark: #1c1b1a;
-  --stubble: #a38a74;
-  --photo-bg: #dfe6e8;
-  --coat-lena: #2e3b3d;
-  --coat-mark: #2b302d;
   --passport: #8e2a26;
   --wall: #56645d;
   --floor: #3a4640;
@@ -730,17 +722,7 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
   translate: calc(-1 * var(--fx)) calc(-1 * var(--fy));
 }
 .scene-frame > img, .scene-frame > .art-layer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.art-frame { fill: #fbf8f1; }
-.art-photo-bg { fill: var(--photo-bg); }
-.art-skin { fill: var(--skin); }
-.art-skin-shade { fill: var(--skin-shade); }
-.art-hair-lena { fill: var(--hair-lena); }
-.art-hair-mark { fill: var(--hair-mark); }
-.art-stubble { fill: var(--stubble); }
 .art-amber { fill: var(--amber-dark); }
-.art-coat-lena { fill: var(--coat-lena); }
-.art-coat-mark { fill: var(--coat-mark); }
-.art-collar { fill: var(--paper); }
 .art-ink { fill: var(--ink); }
 .art-stamp { opacity: 0.75; }
 .art-stamp-ink { fill: var(--danger-paper); }

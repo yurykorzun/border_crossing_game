@@ -7,7 +7,7 @@ import { ru } from '../src/i18n/ru';
 import { CHARACTERS, CHARACTER_IDS } from '../src/game/content/world';
 import { openReturning, pickArrival } from './returning';
 
-// The art (src/ui/art): portraits and icons are pixel art drawn in code, and the scenes are
+// The art (src/ui/art): icons are pixel art drawn in code, and the scenes and portraits are
 // generated pictures served from this origin (public/art/), so nothing loads from elsewhere.
 
 // JS gzip before the art pass was 87.4 kB (vite build, 2026-11-09) and the art was allowed 40 kB more,
@@ -30,7 +30,7 @@ test('portraits on the traveler cards and in My story, the queue scene, and no r
   const cards = page.getByRole('radio');
   await expect(cards).toHaveCount(CHARACTER_IDS.length);
   for (const [i, id] of CHARACTER_IDS.entries()) {
-    const portrait = cards.nth(i).locator(`svg.portrait-art[data-portrait="${id}"]`);
+    const portrait = cards.nth(i).locator(`img.portrait-art[data-portrait="${id}"]`);
     await expect(portrait).toBeVisible();
     await expect(portrait).toHaveAttribute('aria-label', `Passport photo of ${en[`char.${id}.name`]}`);
   }
@@ -50,7 +50,7 @@ test('portraits on the traveler cards and in My story, the queue scene, and no r
 
   // My story shows the traveler's photo, small.
   await page.getByRole('button', { name: 'My story' }).click();
-  await expect(page.getByRole('dialog').locator('svg.portrait-art')).toBeVisible();
+  await expect(page.getByRole('dialog').locator('img.portrait-art')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
 
   // Walk up to the booth: the clerk behind the glass, in the booth picture.

@@ -1,7 +1,7 @@
 // Pixel art from text: each row is a string, each character one cell, and the
 // palette maps a character to an .art-* class (fills in src/index.css). A space or
 // a character missing from the palette is transparent. Runs of one colour in a row
-// become one <rect>, so a 20x24 portrait is tens of nodes, not hundreds.
+// become one <rect>, so an icon is a few nodes, not one per cell.
 
 export type Palette = Record<string, string>;
 

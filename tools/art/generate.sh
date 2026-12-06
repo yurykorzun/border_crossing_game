@@ -5,8 +5,9 @@
 #   tools/art/generate.sh booth            one scene
 #   tools/art/generate.sh                  every scene
 #
-# The full-size PNG goes to tools/art/out/ (git-ignored), the WebP to public/art/: 720 px wide
-# for a tall scene, 1080 px for the rest, quality 80. An edit (turnedback) is made from its
+# The full-size PNG goes to tools/art/out/ (git-ignored), the WebP to public/art/ at the
+# scene's out width (720 px for a tall scene, 1080 px for a wide one, 240 px for a portrait),
+# quality 80. An edit (turnedback) is made from its
 # source scene's PNG, so that one is made first when it is missing. Same seed, same picture.
 set -euo pipefail
 cd "${0:A:h}/../.."
@@ -36,10 +37,8 @@ png() { # name
 }
 
 webp() { # name
-  local name=$1 w h W
-  w=$(magick identify -format %w "$OUT/$name.png")
-  h=$(magick identify -format %h "$OUT/$name.png")
-  if (( h > w )); then W=$(jq -r .webp.tallWidth "$JSON"); else W=$(jq -r .webp.wideWidth "$JSON"); fi
+  local name=$1 W
+  W=$(jq -r --arg n "$name" '.scenes[$n].out.width' "$JSON")
   magick "$OUT/$name.png" -resize "${W}x" -quality "$(jq -r .webp.quality "$JSON")" -define webp:method=6 "public/art/$name.webp"
   echo "public/art/$name.webp $(magick identify -format %wx%h "public/art/$name.webp"), $(( $(stat -f %z "public/art/$name.webp") / 1024 )) kB"
 }
