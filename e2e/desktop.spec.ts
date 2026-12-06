@@ -160,16 +160,63 @@ for (const size of SIZES) {
     }
 
     test('a long ending keeps its buttons pinned at the foot with the more-below hint', async ({ page }) => {
-      // An honest Arrival run: its ending has the later beats, so it runs past both windows.
+      // An honest Arrival run: its ending has the later beats, so it runs past the laptop window.
+      // The 960 px column fits it on 2560x1300 (x2z), so there it is read at large text.
       const setup = setupFor(0);
       let run = newRun(setup);
       for (const a of playRun('honest', setup).actions) run = tryStep(run, a).state;
       await openEnding(page, run);
+      if (size.width === 2560) await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
       const m = await endingFacts(page);
       expect(m.overflows, 'the long ending scrolls').toBe(true);
       expect(Math.abs(m.controlsBottom - m.mainBottom), 'buttons pinned at the foot of the window').toBeLessThanOrEqual(1);
       expect(m.cardBottom, 'the card runs on under the buttons').toBeGreaterThan(m.controlsTop);
       await expect(page.locator('main.ending .controls .more-below')).toBeVisible();
+    });
+  });
+}
+
+// Setup and ending column (border_crossing_game-x2z): 720 px on a laptop, at least 880 px from
+// 1920 px wide, because 720 px looked like a small strip on a big screen. The picture strips grow
+// with the column, so each keeps the height-to-width ratio it has in the 720 px column.
+const COLUMN_SIZES = [
+  { width: 1280, height: 800, wide: false },
+  { width: 1440, height: 900, wide: false },
+  { width: 1920, height: 1080, wide: true },
+  { width: 2560, height: 1300, wide: true },
+] as const;
+
+for (const size of COLUMN_SIZES) {
+  test.describe(`at ${size.width}x${size.height}`, () => {
+    test.use({ viewport: { width: size.width, height: size.height }, hasTouch: false });
+
+    test(`the setup and ending column is ${size.wide ? 'at least 880 px' : '720 px'} and its pictures scale with it`, async ({ page }) => {
+      /** The screen's width and its picture strip, with the strip's height in the 720 px column (src/index.css). */
+      const measure = (screen: string, strip: string, heightAt720: number) => page.evaluate(([screen, strip, heightAt720]) => {
+        const main = document.querySelector(screen)!.getBoundingClientRect();
+        const art = document.querySelector(`${screen} ${strip}`)!.getBoundingClientRect();
+        return { screen, column: main.width, artWidth: art.width, artHeight: art.height, heightAt720 };
+      }, [screen, strip, heightAt720] as const);
+
+      await open(page, { ...freshSave(), endingsSeen: ['tooLate'], levelsFinished: [] });
+      await page.locator('.title-screen button.primary').click();
+      await expect(page.locator('main.traveler-step')).toBeVisible();
+      const shots = [await measure('main.traveler-step', '.traveler-scene', 120)];
+      await page.getByRole('radio').first().click();
+      await page.locator('.traveler-step .controls button.primary').click();
+      await expect(page.locator('main.documents-step')).toBeVisible();
+      shots.push(await measure('main.documents-step', '.pack-scene', 90));
+      await openEnding(page, screensEnding('arrival'));
+      shots.push(await measure('main.ending', '.ending-scene', 104));
+
+      for (const s of shots) {
+        if (size.wide) expect(s.column, `${s.screen} column`).toBeGreaterThanOrEqual(880);
+        else expect(s.column, `${s.screen} column`).toBe(720);
+        // The ending's picture sits inside the card's padding, so it is up to 40 px narrower.
+        expect(s.artWidth, `${s.screen} picture spans the column`).toBeGreaterThanOrEqual(s.column - 40);
+        expect(s.artHeight, `${s.screen} picture height`).toBeGreaterThanOrEqual(Math.floor((s.heightAt720 * s.column) / 720));
+      }
+      expect((await pageFacts(page)).sideways, 'horizontal page scroll').toBe(0);
     });
   });
 }

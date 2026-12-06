@@ -5,11 +5,12 @@ import { playStep, tryStep } from '../src/game/play';
 import { playRun, setupFor } from '../src/game/bots';
 import { t } from '../src/i18n';
 import { CHECKS, ENCOUNTERS, INSPECTIONS } from '../src/game/content/encounters';
-import { CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, MISSION_MIN_TIME, START_TIME } from '../src/game/content/world';
+import { BULLETINS, CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, MISSION_MIN_TIME, START_TIME } from '../src/game/content/world';
 import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { ClaimId, RunState, Screen } from '../src/game/types';
 import { CHECKPOINTS } from '../src/game/types';
 import { openReturning, openSaved, pickArrival } from './returning';
+import { SAMPLE_FILES } from '../src/game/carry';
 
 // The run screen at 390x844, a border counter: the header says where you stand, the
 // scene and the question sit in the middle with the question right on top of the
@@ -598,6 +599,50 @@ test.describe('on a 1280x800 desktop window', () => {
       expect(gap, `Continue under the cards on ${where}`).toBeGreaterThanOrEqual(0);
       expect(gap, `Continue under the cards on ${where}`).toBeLessThanOrEqual(MAX_CONTINUE_GAP);
     }
+  });
+});
+
+// Russian is the longer language, and at 1024x768 the Departure packing list (Lena's file
+// carried over) used to run a little past the window, so the last card hid behind Continue
+// (2026-12-05 screen pass). The day is the customs one, because its two-sentence bulletin is
+// the longest.
+test.describe('on a 1024x768 window in Russian', () => {
+  test.use({ viewport: { width: 1024, height: 768 }, hasTouch: false });
+
+  test('the last packing card clears Continue, scrolled to the bottom', async ({ page }) => {
+    // The day's seed is Date.now() cut to 32 bits with Math.random() mixed in (App.tsx newDay),
+    // and BULLETINS[0] is customs, so a clock nudged until that seed divides by the bulletin
+    // count, with Math.random() at 0, picks it.
+    await page.addInitScript((n) => {
+      const now = Date.now.bind(Date);
+      Date.now = () => {
+        const t = now();
+        const off = Math.abs(t | 0) % n;
+        return (t | 0) >= 0 ? t - off : t + off;
+      };
+      Math.random = () => 0;
+    }, BULLETINS.length);
+    expect(BULLETINS[0]).toBe('customs');
+    await page.goto('./');
+    const save = { ...freshSave(), endingsSeen: ['tooLate'], levelsFinished: ['arrival'], file: SAMPLE_FILES.lena };
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, JSON.stringify({ ...save, settings: { ...save.settings, locale: 'ru' } })] as const);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
+    await page.locator('.title-screen button.primary').click();
+    await page.locator('main.level-step button.level[data-level="departure"]').click();
+    await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
+    await page.locator('.traveler-step .controls button.primary').click();
+    await page.locator('main.record-step button.record-continue').click();
+    const docs = page.locator('.documents-step .doc');
+    for (let i = 0; i < CHARACTERS.lena.evidenceSlots; i++) await docs.nth(i).click();
+
+    await expect(page.locator('.documents-step .bulletin-line')).toHaveCount(2);
+    const body = page.locator('.documents-step .setup-body');
+    await body.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+    expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), 'the packing list scrolls').toBeLessThanOrEqual(0);
+    const gap = await continueGap(page, 'documents-step', '.doc');
+    expect(gap, 'last card bottom to Continue top').toBeGreaterThanOrEqual(0);
+    expect(gap, 'Continue right under the last card').toBeLessThanOrEqual(MAX_CONTINUE_GAP);
   });
 });
 
