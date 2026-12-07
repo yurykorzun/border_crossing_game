@@ -724,8 +724,6 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 .scene-frame > img, .scene-frame > .art-layer { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .art-amber { fill: var(--amber-dark); }
 .art-ink { fill: var(--ink); }
-.art-stamp { opacity: 0.75; }
-.art-stamp-ink { fill: var(--danger-paper); }
 /* Drawn over the passport queue picture: the booth light, a soft glow over the painted lamp
    that its gradient takes from `color`. Amber like the lamp until "Next.", then green. A flat
    block here read as broken pixels on the painting. */
@@ -827,7 +825,8 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
 /* ── Laptop and wide screens (9xq.2): at 1024 px and up the game uses the window instead of a
    480 px phone column. A run screen goes two columns, the header and the scene on the left and the
    question, the answers and the tray on the right, in a shell of at most 1200 px. The title, setup
-   and ending screens stay one column, centred, at most 720 px. The root size goes up an eighth, so
+   and ending screens stay one column, centred, at most 720 px (960 px for setup and ending from
+   1920 px, below). The root size goes up an eighth, so
    main text is about 20 px. Below 1024 px none of this applies, so the phone layout and its tests
    stay as they are. */
 @media (min-width: 1024px) {
@@ -858,6 +857,16 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
   /* The queue's beat sits beside its scene now, not under it with the corners squared. */
   .run > .queue-scene { border-radius: var(--radius); }
   .run > .queue-beat { margin-top: 0; border-radius: var(--radius); }
+}
+/* Big screens (x2z): from 1920 px the setup and ending column grows to 960 px, because 720 px read
+   as a small strip with wide empty margins at 2560x1300. Their picture strips grow by the same
+   third (720 to 960), so the pictures scale with the column instead of turning into thin bands.
+   The title keeps 720 px, because its menu picture already fills the window. */
+@media (min-width: 1920px) {
+  .shell > .setup, .shell > .ending { max-width: 960px; }
+  .traveler-scene, .begin-scene { height: 160px; }
+  .pack-scene { min-height: 120px; }
+  .ending-scene { height: 139px; }
 }
 /* The landscape menu picture (menu-wide.webp, the same media query as its <source> in App.tsx)
    keeps the booth in the middle of the window. */
