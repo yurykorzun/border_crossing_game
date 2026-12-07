@@ -604,8 +604,9 @@ test.describe('on a 1280x800 desktop window', () => {
 
 // Russian is the longer language, and at 1024x768 the Departure packing list (Lena's file
 // carried over) used to run a little past the window, so the last card hid behind Continue
-// (2026-12-05 screen pass). The day is the customs one, because its two-sentence bulletin is
-// the longest.
+// (2026-12-05 screen pass). PR 103 fixed it when it dropped the packing cue that repeated the
+// bulletin: on ada3c1f, the commit before it, this test fails with the list scrolling 39 px.
+// The day is the customs one, because its two-sentence bulletin is the longest.
 test.describe('on a 1024x768 window in Russian', () => {
   test.use({ viewport: { width: 1024, height: 768 }, hasTouch: false });
 
