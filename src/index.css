@@ -889,7 +889,18 @@ ul.facts, .people, .record { margin: 0; padding-inline-start: 18px; font-size: v
     column-gap: 24px !important;
   }
   .run > .strip { grid-column: 1; grid-row: 1; }
-  .run > .scene { grid-column: 1; grid-row: 2 / 6; height: auto; min-height: 0; }
+  /* The scene is at most as tall as its picture's shape at the column's width (pictures.ts ART:
+     a counter is 720x795, a queue 1080x1018), and sits at the top of its rows. Stretched down
+     the whole column it was a tall narrow box, and the cover crop cut the picture to its middle:
+     at 2560x1300 that left the supervisor at the inspection room's door out of view (70r.6). A
+     window too short for that height still shrinks it, and then the crop takes the top and
+     bottom instead, around each picture's focus. */
+  .run > .scene {
+    grid-column: 1; grid-row: 2 / 6; align-self: start;
+    width: 100%; height: auto; min-height: 0; max-height: 100%;
+    aspect-ratio: 720 / 795;
+  }
+  .run > .queue-scene { aspect-ratio: 1080 / 1018; }
   .run > .panel { grid-column: 2; grid-row: 2; }
   .run > .controls { grid-column: 2; grid-row: 3; }
   .run > .tools { grid-column: 2; grid-row: 4; }
