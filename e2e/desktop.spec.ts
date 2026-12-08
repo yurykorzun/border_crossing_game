@@ -6,7 +6,7 @@ import { PICKING_STYLES, playRun, setupFor } from '../src/game/bots';
 import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { SaveData } from '../src/game/save';
 import type { LevelId, RunState } from '../src/game/types';
-import { continueTraveler, pickDestination } from './returning';
+import { continueTraveler, openSaved, pickDestination } from './returning';
 
 // Laptop and wide screens (border_crossing_game-9xq.2, src/index.css "Laptop and wide screens"):
 // at 1024 px and up the title keeps every button on screen over the landscape menu picture
@@ -219,6 +219,72 @@ for (const size of COLUMN_SIZES) {
         expect(s.artHeight, `${s.screen} picture height`).toBeGreaterThanOrEqual(Math.floor((s.heightAt720 * s.column) / 720));
       }
       expect((await pageFacts(page)).sideways, 'horizontal page scroll').toBe(0);
+    });
+  });
+}
+
+// The run's scene keeps its people on every two-column size (border_crossing_game-70r.6). The
+// scene used to stretch down the whole left column, a tall narrow box at 2560x1300, so the cover
+// crop cut the picture to its middle and the supervisor at the door was out of view. Now the box
+// keeps its picture's shape, so the whole width shows: the supervisor at the right edge of the
+// interview room, and every traveller in a queue.
+const SCENE_SIZES = [
+  { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
+  { width: 2560, height: 1300 },
+] as const;
+
+const lena = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
+
+/** The supervisor's announced check in the interview room, as `npm run screens` captures it. */
+const supervisorCheck: RunState = {
+  ...lena, checkpoint: 2, slot: 4, scrutiny: 1, supervisor: 'purpose',
+  screen: { kind: 'inspection', id: 's_supervisor', reason: 'announced' },
+};
+
+/** Which share of the scene's picture is in view, across and down, each as [from, to] in 0..1. */
+const pictureInView = (page: Page, img: string) => page.locator(img).evaluate((el: HTMLImageElement) => {
+  const scene = el.closest('.scene')!.getBoundingClientRect();
+  const pic = el.getBoundingClientRect();
+  const span = (a0: number, a1: number, b0: number, b1: number) => [(Math.max(a0, b0) - a0) / (a1 - a0), (Math.min(a1, b1) - a0) / (a1 - a0)];
+  return { across: span(pic.left, pic.right, scene.left, scene.right), down: span(pic.top, pic.bottom, scene.top, scene.bottom) };
+});
+
+for (const size of SCENE_SIZES) {
+  test.describe(`at ${size.width}x${size.height}`, () => {
+    test.use({ viewport: { width: size.width, height: size.height } });
+
+    for (const locale of ['en', 'ru'] as const) {
+      test(`the supervisor check shows the supervisor whole (${locale})`, async ({ page }) => {
+        await page.goto('./');
+        await openSaved(page, { ...freshSave(), settings: { ...freshSave().settings, locale }, run: supervisorCheck });
+        const img = 'main.run .scene [data-scene="interview"] img';
+        await expect(page.locator(img)).toHaveAttribute('src', /\/art\/interviewsupervisor\.webp$/);
+        const v = await pictureInView(page, img);
+        // She stands at the door on the right, from about 72 to 95 percent across and from her
+        // hair (about 15 percent down) to her shoes (about 93 percent), and the officer sits at
+        // the desk on the left: the whole width is in view, and her whole height.
+        expect(v.across[0], 'left edge of the picture in view').toBeLessThanOrEqual(0.01);
+        expect(v.across[1], 'right edge of the picture in view').toBeGreaterThanOrEqual(0.99);
+        expect(v.down[0], 'her hair in view').toBeLessThanOrEqual(0.12);
+        expect(v.down[1], 'her shoes in view').toBeGreaterThanOrEqual(0.95);
+        // Still beside the answers, and the page does not scroll either way.
+        const answers = (await page.locator('main.run > .controls').boundingBox())!;
+        const scene = (await page.locator('main.run > .scene').boundingBox())!;
+        expect(answers.x, 'answers right of the scene').toBeGreaterThan(scene.x + scene.width);
+        expect((await pageFacts(page)).sideways, 'horizontal page scroll').toBe(0);
+        expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight), 'vertical page scroll').toBeLessThanOrEqual(0);
+      });
+    }
+
+    test('the passport queue scene shows every traveller in it', async ({ page }) => {
+      await page.goto('./');
+      await openSaved(page, { ...freshSave(), run: lena });
+      const img = 'main.run .queue-scene .queue-art img';
+      await expect(page.locator(img)).toHaveAttribute('src', /\/art\/queue\.webp$/);
+      const v = await pictureInView(page, img);
+      expect(v.across[0], 'left edge of the picture in view').toBeLessThanOrEqual(0.01);
+      expect(v.across[1], 'right edge of the picture in view').toBeGreaterThanOrEqual(0.99);
     });
   });
 }
