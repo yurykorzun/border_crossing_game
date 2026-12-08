@@ -13,9 +13,12 @@ import { chromium } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import { build, preview } from 'vite';
 import { openSaved } from '../e2e/returning';
-import { PICKING_STYLES, playRun, setupFor } from '../src/game/bots';
+import { BOT_STYLES, PICKING_STYLES, WALK_SEEDS, playRun, setupFor } from '../src/game/bots';
+import type { BotStyle } from '../src/game/bots';
 import { inspectionReason, newRun, step } from '../src/game/engine';
+import type { RunSetup } from '../src/game/engine';
 import { SAMPLE_FILES } from '../src/game/carry';
+import { walkSetups } from '../src/game/walk';
 import { CHARACTERS, CHARACTER_IDS } from '../src/game/content/world';
 import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { SaveData } from '../src/game/save';
@@ -65,8 +68,7 @@ class Unreachable extends Error {
  * Every state of one bot run, replayed from its setup: playRun() records the actions, and
  * step() plays them the same way again, so the states in between come back exactly.
  */
-function replay(level: LevelId, i: number, style: (typeof PICKING_STYLES)[number]): RunState[] {
-  const setup = setupFor(i, level);
+function replay(setup: RunSetup, style: BotStyle): RunState[] {
   const run = playRun(style, setup);
   const out = [newRun(setup)];
   for (const a of run.actions) out.push(step(out[out.length - 1], a));
@@ -82,13 +84,30 @@ const atEnding = (states: RunState[]) => ({ ...states[states.length - 1], reacti
 
 const RUNS_TRIED = 60;
 
-/** The first bot run in `level` whose states pass `wanted`, tried over setups and styles. */
+/**
+ * The bot runs findRun() tries, in order. First the first RUNS_TRIED setups (setupFor()) with
+ * the styles that play with a purpose, which is quick and finds the common screens. Then every
+ * setup the walk plays (walkSetups(), each destination) with seeds 1..WALK_SEEDS and every
+ * style, the random one too, because a rare screen such as the supervisor's announced check
+ * on why you came back is met by only a few dozen of those runs (69 of 15,750 on 2026-12-08,
+ * and in the first 60 setups by no style but random).
+ */
+function* candidates(level: LevelId): Generator<[RunSetup, BotStyle]> {
+  for (let i = 0; i < RUNS_TRIED; i++) for (const style of PICKING_STYLES) yield [setupFor(i, level), style];
+  const setups = walkSetups(level);
+  for (let seed = 1; seed <= WALK_SEEDS; seed++)
+    for (const setup of setups) for (const style of BOT_STYLES) yield [{ ...setup, seed }, style];
+}
+
+/** How many runs findRun() tries at most in `level`, for the message when none fits. */
+const candidateCount = (level: LevelId) =>
+  RUNS_TRIED * PICKING_STYLES.length + WALK_SEEDS * walkSetups(level).length * BOT_STYLES.length;
+
+/** The first bot run in `level` whose states pass `wanted`, in candidates() order. */
 function findRun(level: LevelId, wanted: (states: RunState[]) => boolean): RunState[] | undefined {
-  for (let i = 0; i < RUNS_TRIED; i++) {
-    for (const style of PICKING_STYLES) {
-      const states = replay(level, i, style);
-      if (wanted(states)) return states;
-    }
+  for (const [setup, style] of candidates(level)) {
+    const states = replay(setup, style);
+    if (wanted(states)) return states;
   }
   return undefined;
 }
@@ -105,15 +124,15 @@ interface Runs {
 
 function findRuns(): Runs {
   const arrival = findRun('arrival', fullRun);
-  if (!arrival) throw new Unreachable('interview', `no Arrival bot run in ${RUNS_TRIED} setups reaches all three desks`);
+  if (!arrival) throw new Unreachable('interview', `none of ${candidateCount('arrival')} Arrival bot runs reaches all three desks`);
   let supervisor: RunState | undefined;
   findRun('arrival', (states) => {
     supervisor = states.find((s) => s.screen.kind === 'inspection' && s.screen.id === 's_supervisor' && inspectionReason(s) === 'announced');
     return !!supervisor;
   });
-  if (!supervisor) throw new Unreachable('supervisor-check', `no Arrival bot run in ${RUNS_TRIED} setups gets the supervisor's announced check`);
+  if (!supervisor) throw new Unreachable('supervisor-check', `none of ${candidateCount('arrival')} Arrival bot runs gets the supervisor's announced check`);
   const departure = findRun('departure', (states) => states.some((s) => onCard(s, 0)) && !!states[states.length - 1].ending);
-  if (!departure) throw new Unreachable('departure-checkpoint', `no Departure bot run in ${RUNS_TRIED} setups reaches its first desk`);
+  if (!departure) throw new Unreachable('departure-checkpoint', `none of ${candidateCount('departure')} Departure bot runs reaches its first desk`);
   return { arrival, supervisor, departure };
 }
 
