@@ -20,12 +20,13 @@ import { setStory, t } from './i18n';
 const LEVEL_IDS = ['arrival', 'departure'] as const satisfies readonly LevelId[];
 const plain = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&#x27;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
-/** One setup screen as a returning player with both levels open sees it, Lena picked. */
-function screen(level: LevelId, at: 'level' | 'traveler' | 'record' | 'documents' | 'begin') {
+/** One setup screen as a returning player with both levels open sees it, Lena picked (and the capital, where a level has destinations). */
+function screen(level: LevelId, at: 'level' | 'destination' | 'traveler' | 'briefing' | 'record' | 'documents' | 'begin') {
   const file = LEVELS[level].readsFile && at !== 'record' ? defaultFile(1, 'lena') : undefined;
+  const destination = LEVELS[level].destinations ? 'capital' as const : undefined;
   return renderToStaticMarkup(createElement(Picks, {
     bulletin: 'customs', next: { level, character: 'lena' }, endingsSeen: ['tooLate'], levelsFinished: ['arrival'],
-    savedFile: null, seed: 1, onExit: () => {}, onStart: () => {}, opensAt: { at, file },
+    savedFile: null, seed: 1, onExit: () => {}, onStart: () => {}, opensAt: { at, file, destination },
   }));
 }
 
@@ -35,7 +36,11 @@ const counters = (html: string) => [...plain(html).matchAll(/(\d+) \/ (\d+)/g)].
 describe('setup step counters', () => {
   for (const level of LEVEL_IDS) {
     it(`${level}: one counter per screen, the same total, going up by one`, () => {
-      const walk = ['traveler', ...(LEVELS[level].readsFile ? ['record' as const] : []), 'documents', 'begin'] as const;
+      const where = LEVELS[level].destinations;
+      const walk = [
+        ...(where ? ['destination' as const] : []), 'traveler', ...(where ? ['briefing' as const] : []),
+        ...(LEVELS[level].readsFile ? ['record' as const] : []), 'documents', 'begin',
+      ] as const;
       const seen = walk.map((at) => {
         const html = screen(level, at);
         // The right screen opened, so the count is that screen's.
