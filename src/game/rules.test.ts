@@ -540,7 +540,8 @@ describe('contacts confirm only what they know', () => {
   });
 
   it('the answer says the guaranteed cost, then the possible gain', () => {
-    const s = at(newRun(lena), 'p_host');
+    // In the south, where naming her costs no hours (the capital checks the address register, fqs).
+    const s = at(newRun({ ...lena, destination: 'south' }), 'p_host');
     const o = options(s).find((x) => x.approach.id === 'mother')!;
     const text = consequence(o, 'enc.p_host.mother', 'cousin').parts.map((p) => (p.n === undefined ? t(p.key, p.vars) : tn(p.key, p.n, p.vars)));
     expect(text.slice(0, 2)).toEqual(['Shares her number', 'May verify your address']);

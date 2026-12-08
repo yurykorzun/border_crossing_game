@@ -101,6 +101,28 @@ const RELATIVE_FACTS: FactId[] = ['brotherAbroad', 'relativeContact', 'relativeN
  */
 export const HOST_NUMBER: Cond = { any: [{ facts: ['familyAddress'] }, { claims: ['stayingWithFamily'] }] };
 
+/**
+ * On the way to Orvek with no sponsor shown (north.sponsor): your mother's invitation is not
+ * among the documents shown, the one shown now included (Cond.used). Where you stay is then
+ * phoned to the town's permit office, two hours, whatever you answer. Before fqs only "I haven't
+ * decided" paid it, an hour, so a packing that left her letter out got home more often.
+ */
+const NO_SPONSOR: Cond = { destination: 'north', not: { used: ['motherLetter'] } };
+const PERMIT_OFFICE: Effect = { time: -2, when: NO_SPONSOR };
+/**
+ * In the capital with no registered accommodation shown (capital.accommodation): neither the
+ * booking nor the deed is among the documents shown. Where you stay is then checked against
+ * the address register, an hour, whatever you answer (fqs).
+ */
+const NO_REGISTRATION: Cond = { destination: 'capital', not: { any: [{ used: ['hotel'] }, { used: ['deed'] }] } };
+const REGISTRATION: Effect = { time: -1, when: NO_REGISTRATION };
+/**
+ * The wording for those two costs when you name your mother at "Who will you stay with?".
+ * Shown with a document, the capital's hour has only her letter to come from, so it is
+ * worded per document (`enc.p_host.evidence.destination.capital.motherLetter`).
+ */
+const STAY_WORDING = [{ when: NO_SPONSOR, key: 'noSponsor' }, { when: NO_REGISTRATION, key: 'noRegistration' }];
+
 /** What your mother tells the officer when she answers: you stay with her, and who else is family here. */
 const MOTHER_ANSWERS: Effect[] = [
   { fact: 'hostStatement' },
@@ -190,10 +212,19 @@ export const ENCOUNTERS: Encounter[] = [
     id: 'p_host', checkpoint: 'passport', kind: 'routine', topic: 'accommodation',
     approaches: [
       // The capital wants accommodation registered (capital.accommodation): a family address
-      // shown here is phoned on to customs, which may ask for the registration (c_host).
-      { id: 'evidence', kind: 'evidence', topic: 'accommodation', effects: [{ send: 'call', facts: ['familyAddress'], when: { destination: 'capital' } }] },
-      // Staying with her is what rules the hotel out, not visiting family.
-      { id: 'mother', kind: 'contact', contacts: ['mother'], effects: [{ claim: 'familyVisit' }, { claim: 'stayingWithFamily' }, { fact: 'familyAddress' }] },
+      // shown here is phoned on to customs, which may ask for the registration (c_host), and
+      // with no booking or deed shown the clerk checks the address register (NO_REGISTRATION).
+      // Orvek wants a sponsor (north.sponsor): a booking or a deed is none (NO_SPONSOR).
+      {
+        id: 'evidence', kind: 'evidence', topic: 'accommodation', worded: { when: NO_SPONSOR, key: 'noSponsor' },
+        effects: [{ send: 'call', facts: ['familyAddress'], when: { destination: 'capital' } }, PERMIT_OFFICE, REGISTRATION],
+      },
+      // Staying with her is what rules the hotel out, not visiting family. Her address said
+      // aloud sponsors nobody in Orvek: the invitation is the paper the permit office wants.
+      {
+        id: 'mother', kind: 'contact', contacts: ['mother'], worded: STAY_WORDING,
+        effects: [{ claim: 'familyVisit' }, { claim: 'stayingWithFamily' }, { fact: 'familyAddress' }, PERMIT_OFFICE, REGISTRATION],
+      },
       // An evasion is free unless something on file makes it odd: her address is right there.
       // A short trip with no decided place to stay has no booking to show.
       // On a day hosts are phoned, having no host to name is itself flagged.
@@ -204,8 +235,8 @@ export const ENCOUNTERS: Encounter[] = [
           { fact: 'noBooking', when: { bulletin: 'accommodation' } },
           { scrutiny: 1, reason: 'noBooking', when: { bulletin: 'accommodation' } },
           // Orvek is a restricted town (north.sponsor): with no host to sponsor you, the
-          // clerk phones the town's permit office. An hour, but you get through.
-          { time: -1, when: { destination: 'north' } },
+          // clerk phones the town's permit office. Two hours, but you get through.
+          PERMIT_OFFICE,
         ],
       },
       {
@@ -299,9 +330,10 @@ export const ENCOUNTERS: Encounter[] = [
     when: { background: 'foreignEmployer', claims: ['shortTrip'] },
     issue: { claims: ['shortTrip'] },
     approaches: [
-      // The capital checks foreign employment (capital.employment): the clerk phones the
-      // company register about the letter too, an hour. Elsewhere she copies the name.
-      { id: 'evidence', kind: 'evidence', topic: 'work', effects: [{ time: -1, when: { destination: 'capital' } }] },
+      // The letter is the paper the capital's check on foreign employment wants
+      // (capital.employment), so the clerk copies the name and is done. Before fqs it cost an
+      // hour there, so a packing that heeded the briefing paid for it and one that ignored it did not.
+      { id: 'evidence', kind: 'evidence', topic: 'work', effects: [] },
       // The register confirms who pays you. That is a fact; what the clerk reads into a
       // foreign salary stays her suspicion (Officer.readings), never a fact on file.
       // What the register confirmed stays verified, so the interview reads that entry.
@@ -386,8 +418,10 @@ export const ENCOUNTERS: Encounter[] = [
     id: 'c_phone', checkpoint: 'customs', kind: 'related', priority: 1, topic: 'history',
     when: { any: [{ background: 'protestPhoto' }, { background: 'donation' }] },
     // Something on your file is flagged, or a salary from abroad is on file here,
-    // so the inspector wants the phone to see where the money goes.
-    issue: { any: [{ flagged: true }, { facts: ['employer'] }] },
+    // so the inspector wants the phone to see where the money goes. On the way to Orvek
+    // he asks for every phone (north.electronics): before fqs only a flagged file or a
+    // salary opened it there, so leaving the declaration at home rarely cost anything.
+    issue: { any: [{ flagged: true }, { facts: ['employer'] }, { destination: 'north' }] },
     approaches: [
       // Only Orvek asks for a device declaration (north.electronics): its serial number
       // matches the phone, so he hands it back unsearched.

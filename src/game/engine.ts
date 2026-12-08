@@ -591,7 +591,9 @@ function resolvedEffects(s: RunState, a: Approach, topic: Topic | undefined, ev:
   // A place that differs from the entry form is checked against it: an hour (formDiffers()).
   if (formDiffers(s, a, ev)) list.push({ time: -1 });
   const card = s.screen.kind === 'encounter' ? s.screen.id : undefined;
-  return activeEffects(s, list.filter((e) => check(e.when, s)), { card });
+  // The document shown with this answer counts as shown for its own conditions (Cond.used).
+  const shown = ev ? { ...s, used: [...s.used, ev] } : s;
+  return activeEffects(s, list.filter((e) => check(e.when, shown)), { card });
 }
 
 /**
@@ -1481,9 +1483,13 @@ export function answerKey(s: RunState, approach: string, part: 'label' | 'reacti
   // An answer whose point is already on file here reads it off the file (Approach.onFile).
   const onFile = `${prefix}.${id}.${approach}.onFile.${part}`;
   if (a?.onFile && a.onFile.every((f) => knows(s, f)) && has(onFile)) return onFile;
-  // An answer worded for what the desk already has (Approach.worded).
-  const worded = a?.worded && check(a.worded.when, s) ? `${prefix}.${id}.${approach}.${a.worded.key}.${part}` : '';
-  if (worded && has(worded)) return worded;
+  // An answer worded for what the desk already has (Approach.worded). The document shown counts
+  // as shown, as it does for the answer's effects (resolvedEffects()).
+  const wordedFor = card ? { ...s, used: [...s.used, card] } : s;
+  const worded = [a?.worded ?? []].flat()
+    .map((w) => (check(w.when, wordedFor) ? `${prefix}.${id}.${approach}.${w.key}.${part}` : ''))
+    .find((k) => k && has(k));
+  if (worded) return worded;
   // The carried file's cash declaration (`enc.d_declared.count.file.under.reaction`): the count
   // compared with it. Before the day's wording, because the entry record is why it is asked again.
   const filed = s.file?.declared && `${prefix}.${id}.${approach}.file.${s.file.declared}.${part}`;
