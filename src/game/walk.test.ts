@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import designDoc from '../../docs/design.md?raw';
-import { ENDING_RANK, allSetups, checkState, coverageProblems, fairnessProblems, judged, mergeReports, neverPicked, outcomes, requirementAnswers, walk, walkGroups, walkSetups, warningShares } from './walk';
-import type { WalkReport } from './walk';
+import { ENDING_RANK, allSetups, briefingShares, checkState, coverageProblems, dominantPackings, fairnessProblems, judged, mergeReports, neverPicked, outcomes, requirementAnswers, rulesCovered, walk, walkGroups, walkSetups, warningShares } from './walk';
+import type { SetupResult, WalkReport } from './walk';
 import type { RunSetup } from './engine';
 import { pickedAnswers } from './bots';
 import { legalActions, newRun, step } from './engine';
@@ -167,6 +167,20 @@ for (const level of LEVEL_IDS) {
       }
     });
 
+    // 70r.4: the briefing makes packing a strategy. Like with like, as for the bulletin warnings:
+    // within one character, at each destination.
+    if (LEVELS[level].destinations)
+      it("makes every destination's standing rules worth heeding: covering packings reach homeInTime more often", () => {
+        const shares = briefingShares(report.setups);
+        expect(shares.map((b) => b.destination)).toEqual(DESTINATION_IDS);
+        for (const b of shares) {
+          const compared = b.byCharacter.filter((c) => c.coveredCount * c.ignoredCount > 0);
+          expect(compared.length, `${b.destination}: no character has packings that cover every rule and packings that cover none`).toBeGreaterThan(0);
+          for (const c of compared)
+            expect(c.covered, `${b.destination} / ${c.character}: covering ${c.covered} vs ignoring ${c.ignored}`).toBeGreaterThan(c.ignored);
+        }
+      });
+
     it('gives every bulletin a warning string and a warned topic', () => {
       for (const b of BULLETINS) {
         expect(t(`bulletin.${b}`).trim(), b).not.toBe('');
@@ -232,6 +246,24 @@ describe('the walker itself', () => {
     expect(coverageProblems({ shown: unshown, regional }, north)).toEqual(['deviceDeclaration is packed but never shown']);
     const unreached = new Set([...regional].filter((k) => !k.startsWith('enc.c_phone')));
     expect(coverageProblems({ shown, regional: unreached }, north)).toEqual(['enc.c_phone.unlock.destination.north.reaction is never shown']);
+  });
+
+  it('splits packings by the standing rules they cover and lists a dominant packing', () => {
+    const north = walkSetups('arrival').filter((x) => x.destination === 'north' && x.character === 'lena');
+    const both = north.find((x) => rulesCovered(x.loadout, 'north') === 2)!;
+    const none = north.find((x) => rulesCovered(x.loadout, 'north') === 0)!;
+    expect(both.loadout).toEqual(expect.arrayContaining(['motherLetter', 'deviceDeclaration']));
+    expect(none.loadout.filter((id) => id === 'motherLetter' || id === 'deviceDeclaration')).toEqual([]);
+    const result = (setup: typeof both, homeChance: number): SetupResult => ({ setup, guaranteed: 'tooLate', best: 'homeInTime', homeChance });
+    const each = (loadout: typeof both, chance: number) => BULLETINS.map((bulletin) => result({ ...loadout, bulletin }, chance));
+    const setups = [...each(both, 0.5), ...each(none, 0.25)];
+    const [share] = briefingShares(setups);
+    expect(share).toMatchObject({ destination: 'north', covered: 0.5, coveredCount: 3, partialCount: 0, ignored: 0.25, ignoredCount: 3 });
+    expect(share.byCharacter.find((c) => c.character === 'mark')).toMatchObject({ coveredCount: 0, ignoredCount: 0 });
+    // Covering is better in every bulletin, so it dominates; once ignoring wins one bulletin, nothing does.
+    expect(dominantPackings(setups)).toEqual([{ destination: 'north', character: 'lena', loadout: both.loadout }]);
+    const mixed = setups.map((s) => (s.setup.loadout === none.loadout && s.setup.bulletin === 'records' ? { ...s, homeChance: 0.75 } : s));
+    expect(dominantPackings(mixed)).toEqual([]);
   });
 
   it("finds an answer without a document on a standing rule's card, with or without your mother named", () => {
