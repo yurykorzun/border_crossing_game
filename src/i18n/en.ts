@@ -90,6 +90,21 @@ export const en: Record<string, string> = {
   'ui.record.standinTitle': 'Standalone: a file to start from',
   'ui.record.standaloneNote': 'Your saved file is kept.',
   'ui.record.noFile': "No file from {traveler}'s crossing in. Play standalone, or finish Arrival as {traveler} first.",
+  // Setup 1 in a level with destinations: the mission line, the map, three regions (DestinationStep).
+  'ui.destination': 'Destination',
+  'ui.pickDestination': 'Where is his hospital?',
+  // The briefing before packing (BriefingStep): standing rules apart from today's bulletin,
+  // because the rules are the same every trip and the bulletin changes.
+  'ui.briefing': 'Briefing',
+  'ui.briefing.hospital': 'Hospital: {town}',
+  'ui.entryRequirements': 'Entry requirements',
+  'ui.entryRequirements.note': 'The same on every trip.',
+  'ui.bulletin.note': 'Changes every day.',
+  // {travel} is ui.hours: the trip after the border, counted inside the deadline.
+  'ui.deadline#one': 'Deadline: {n} hour, including {travel} on the road after the border.',
+  'ui.deadline#other': 'Deadline: {n} hours, including {travel} on the road after the border.',
+  // The packing screen keeps the briefing's rules in view: requirement.<id>.short, joined.
+  'ui.requirementsLine': 'Entry requirements: {list}',
   'ui.traveler': 'Traveler',
   'ui.pickCharacter': 'Choose your traveler',
   'ui.continueAs': 'Continue as {name}',
@@ -519,12 +534,23 @@ export const en: Record<string, string> = {
   'destination.north.town': 'Orvek',
   'destination.south.name': 'Southern Border Province',
   'destination.south.town': 'The provincial capital',
+  // Why people go there, on the destination step's region cards.
+  'destination.capital.why': 'Ministries, universities and the big hospitals.',
+  'destination.north.why': 'Factories and mines. Orvek is a closed town.',
+  'destination.south.why': 'Farms and markets. Families live on both sides of the border.',
   'requirement.capital.accommodation': 'Your stay needs registered accommodation.',
   'requirement.capital.employment': 'Foreign employment gets extra checks.',
   'requirement.north.sponsor': 'A visit to a restricted town needs a resident or institution to sponsor it.',
   'requirement.north.electronics': 'Foreign electronics must be declared.',
   'requirement.south.contacts': 'Cross-border contacts get extra scrutiny.',
   'requirement.south.medicine': 'Some medicines need authorization.',
+  // Each rule in a few words, for the packing screen's one line (ui.requirementsLine).
+  'requirement.capital.accommodation.short': 'Registered stay',
+  'requirement.capital.employment.short': 'Foreign work checked',
+  'requirement.north.sponsor.short': 'A sponsor',
+  'requirement.north.electronics.short': 'Electronics declared',
+  'requirement.south.contacts.short': 'Cross-border contacts checked',
+  'requirement.south.medicine.short': 'Medicine authorized',
 
   // ── Checkpoints
   'checkpoint.passport': 'Passport control',
@@ -559,6 +585,7 @@ export const en: Record<string, string> = {
   'scene.customs': 'The customs inspection table',
   'scene.interview': 'The interview room: an officer at a table',
   'scene.traveler': 'A border post at dusk, in snow',
+  'scene.map': 'A painted map of the country: factories in the north, the capital in the middle, farms by the border river in the south',
   'scene.preparation': 'Your papers on a desk by a snowy window',
   'scene.begin': 'The road to the border at dawn, seen from the bus',
   'scene.bus': 'The medicine box in your hand on a night bus, the hospital through the rain',

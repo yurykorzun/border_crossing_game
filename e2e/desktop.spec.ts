@@ -6,6 +6,7 @@ import { PICKING_STYLES, playRun, setupFor } from '../src/game/bots';
 import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { SaveData } from '../src/game/save';
 import type { LevelId, RunState } from '../src/game/types';
+import { continueTraveler, pickDestination } from './returning';
 
 // Laptop and wide screens (border_crossing_game-9xq.2, src/index.css "Laptop and wide screens"):
 // at 1024 px and up the title keeps every button on screen over the landscape menu picture
@@ -200,10 +201,11 @@ for (const size of COLUMN_SIZES) {
 
       await open(page, { ...freshSave(), endingsSeen: ['tooLate'], levelsFinished: [] });
       await page.locator('.title-screen button.primary').click();
+      await pickDestination(page, 'capital');
       await expect(page.locator('main.traveler-step')).toBeVisible();
       const shots = [await measure('main.traveler-step', '.traveler-scene', 120)];
       await page.getByRole('radio').first().click();
-      await page.locator('.traveler-step .controls button.primary').click();
+      await continueTraveler(page);
       await expect(page.locator('main.documents-step')).toBeVisible();
       shots.push(await measure('main.documents-step', '.pack-scene', 90));
       await openEnding(page, screensEnding('arrival'));

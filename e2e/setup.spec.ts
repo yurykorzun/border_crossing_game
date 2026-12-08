@@ -1,14 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en';
-import { BULLETINS, CHARACTERS, CHARACTER_IDS, FIRST_RUN, packingFor } from '../src/game/content/world';
+import { ru } from '../src/i18n/ru';
+import { BULLETINS, CHARACTERS, CHARACTER_IDS, DESTINATIONS, DESTINATION_IDS, FIRST_RUN, packingFor } from '../src/game/content/world';
 import { DEFAULT_LEVEL, LEVELS } from '../src/game/content/levels';
 import { SAMPLE_FILES } from '../src/game/carry';
 import { SAVE_KEY, freshSave } from '../src/game/save';
-import { openReturning, pickArrival } from './returning';
+import { continueTraveler, openReturning, pickArrival, pickDestination } from './returning';
 
-/** The packing list until the briefing picks a destination (70r.3): every document but a region's own (packingFor()). */
-const PACKABLE = packingFor(undefined);
+/** The packing list on the first run and to the capital, which pickArrival() picks: every document but a region's own (packingFor()). */
+const PACKABLE = packingFor('capital');
 
 // The three setup screens at 390x844: Choose your traveler, Pack your documents, Begin the crossing.
 // They show once an ending is seen (openReturning); a fresh save skips to Begin as Lena.
@@ -116,31 +117,36 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
   });
 }
 
-test('one ending seen, one level open: Begin goes straight to the traveler, never the level list, and plays today\'s mission', async ({ page }) => {
+test('one ending seen, one level open: Begin goes straight to the destination, never the level list, and plays today\'s mission', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
   await openReturning(page, []);
   await page.locator('.title-screen button.primary').click();
 
   // Only Level 1 Arrival is open, so there is nothing to choose and no level list (g0q.2).
-  const traveler = page.locator('main.traveler-step');
-  await expect(traveler).toBeVisible();
+  // Its first step is the destination (70r.3).
+  const destination = page.locator('main.destination-step');
+  await expect(destination).toBeVisible();
   await expect(page.locator('main.level-step')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: en['ui.pickLevel'] })).toHaveCount(0);
-  await expect(traveler.locator('.stage-label')).toHaveText('1 / 3 · Traveler');
-  await expect(page.getByRole('radiogroup', { name: 'Choose your traveler' })).toBeVisible();
+  await expect(destination.locator('.stage-label')).toHaveText('1 / 5 · Destination');
   await expect(page.locator('main.begin-step')).toHaveCount(0);
 
   // Back from the first step returns to the title; Begin again still skips the list.
-  await traveler.getByRole('button', { name: 'Back', exact: true }).click();
+  await destination.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page.locator('.title-screen')).toBeVisible();
   await page.locator('.title-screen button.primary').click();
-  await expect(traveler).toBeVisible();
+  await expect(destination).toBeVisible();
   await expect(page.locator('main.level-step')).toHaveCount(0);
+  await pickDestination(page, 'capital');
 
-  // Through to the begin screen: today's mission, 8 hours with a 2-hour trip.
+  const traveler = page.locator('main.traveler-step');
+  await expect(traveler.locator('.stage-label')).toHaveText('2 / 5 · Traveler');
+  await expect(page.getByRole('radiogroup', { name: 'Choose your traveler' })).toBeVisible();
+
+  // Through to the begin screen: today's mission, 8 hours with the capital's 2-hour trip.
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   for (const id of FIRST_RUN.loadout) await page.locator('.doc').nth(PACKABLE.indexOf(id)).click();
   await page.locator('.documents-step .controls button.primary').click();
   const mission = page.locator('main.begin-step .mission');
@@ -152,9 +158,112 @@ test('one ending seen, one level open: Begin goes straight to the traveler, neve
   await expect(page.locator('main.run .strip')).toContainText('8 hours');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('purpose-of-visit-save') ?? '{}'));
   expect(saved.run.level).toBe('arrival');
+  expect(saved.run.destination).toBe('capital');
   expect(saved.run.time).toBe(8);
   expect(errors).toEqual([]);
 });
+
+// The destination step (70r.3): the mission line, one painted map with nothing drawn over it,
+// and three regions as a radio group. Continue waits for a pick.
+for (const locale of ['en', 'ru'] as const) {
+  test(`destination step in ${locale}: three regions as radios, Continue disabled before a pick, fits at 390x844`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    const table = locale === 'en' ? en : ru;
+    await page.goto('./');
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, JSON.stringify({ ...freshSave(), endingsSeen: ['tooLate'], settings: { ...freshSave().settings, locale } })] as const);
+    await page.reload();
+    await page.locator('.title-screen button.primary').click();
+
+    const step = page.locator('main.destination-step');
+    await expect(step.locator('.destination-mission')).toHaveText(table['mission.title']);
+    await expect(step.getByRole('heading', { level: 2 })).toHaveText(table['ui.pickDestination']);
+    const group = step.getByRole('radiogroup', { name: table['ui.pickDestination'] });
+    const radios = group.getByRole('radio');
+    await expect(radios).toHaveCount(3);
+    for (const [i, id] of DESTINATION_IDS.entries()) {
+      await expect(radios.nth(i).locator('.region-name')).toHaveText(table[`destination.${id}.name`]);
+      await expect(radios.nth(i).locator('.region-line')).toHaveText(table[`destination.${id}.why`]);
+      await expect(radios.nth(i)).toHaveAttribute('aria-checked', 'false');
+    }
+    // One painted picture, with no shape or sprite over it.
+    const map = step.locator('.region-map');
+    await expect(map.locator('img')).toHaveCount(1);
+    await expect(map.locator('img')).toHaveAttribute('alt', table['scene.map']);
+    await expect(map.locator('svg, canvas, div, span')).toHaveCount(0);
+    expect(await map.locator('img').evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+
+    const go = step.locator('.controls button.primary');
+    await expect(go).toBeDisabled();
+    await radios.nth(DESTINATION_IDS.indexOf('north')).click();
+    await expect(radios.nth(DESTINATION_IDS.indexOf('north'))).toHaveAttribute('aria-checked', 'true');
+    // Arrow keys move the pick, as in a native radio group.
+    await page.keyboard.press('ArrowDown');
+    await expect(radios.nth(DESTINATION_IDS.indexOf('south'))).toHaveAttribute('aria-checked', 'true');
+    await expect(go).toBeEnabled();
+    await stepFits(page, `destination, ${locale}`);
+    expect(errors).toEqual([]);
+  });
+}
+
+// The briefing (70r.3): where the hospital is, the two standing rules under Entry requirements,
+// today's bulletin in its own block, and the deadline counting the trip. Packing then keeps the
+// rules in one line, and Orvek's device declaration joins the list.
+for (const locale of ['en', 'ru'] as const) {
+  test(`briefing in ${locale}: Entry requirements apart from Today's bulletin, deadline with travel, packing keeps the rules`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    const table = locale === 'en' ? en : ru;
+    await page.goto('./');
+    await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, JSON.stringify({ ...freshSave(), endingsSeen: ['tooLate'], settings: { ...freshSave().settings, locale } })] as const);
+    await page.reload();
+    await page.locator('.title-screen button.primary').click();
+    await pickDestination(page, 'north');
+    await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
+    await page.locator('.traveler-step .controls button.primary').click();
+
+    const brief = page.locator('main.briefing-step');
+    await expect(brief.locator('.stage-label')).toHaveText(`3 / 5 · ${table['ui.briefing']}`);
+    await expect(brief.getByRole('heading', { level: 2 })).toHaveText(table['destination.north.name']);
+    await expect(brief.locator('.briefing-town')).toContainText(table['destination.north.town']);
+    const rules = brief.getByRole('region', { name: table['ui.entryRequirements'] });
+    const bulletin = brief.getByRole('region', { name: table['ui.bulletin'] });
+    await expect(rules.locator('li')).toHaveText(DESTINATIONS.north.requirements.map((r) => table[r.briefing]));
+    // The bulletin is its own block, outside the rules, with the day's bar in it.
+    await expect(rules.locator('.bulletin')).toHaveCount(0);
+    await expect(bulletin.locator('.bulletin')).toHaveCount(1);
+    const boxes = await Promise.all([rules.boundingBox(), bulletin.boundingBox()]);
+    expect(boxes[1]!.y, 'bulletin under the rules').toBeGreaterThanOrEqual(boxes[0]!.y + boxes[0]!.height);
+    // 8 hours, Orvek's 3 of them on the road.
+    const hours = LEVELS.arrival.startTime;
+    expect(DESTINATIONS.north.travel).toBe(3);
+    await expect(brief.locator('.briefing-deadline')).toContainText(String(hours));
+    await expect(brief.locator('.briefing-deadline')).toContainText(String(DESTINATIONS.north.travel));
+    await stepFits(page, `briefing, ${locale}`);
+
+    // Back returns to the traveler with the pick kept; Continue goes to packing.
+    await brief.getByRole('button', { name: table['ui.back'], exact: true }).click();
+    await expect(page.locator('main.traveler-step .traveler[aria-checked="true"]')).toHaveCount(1);
+    await continueTraveler(page);
+    const docs = page.locator('main.documents-step');
+    await expect(docs.locator('.stage-label')).toHaveText(`4 / 5 · ${table['ui.preparation']}`);
+    const line = docs.locator('.requirements-line');
+    for (const r of DESTINATIONS.north.requirements) await expect(line).toContainText(table[`${r.briefing}.short`]);
+    await expect(docs.locator('.doc strong')).toHaveText(packingFor('north').map((id) => table[`ev.${id}.label`]));
+    await expect(docs.locator('.doc', { hasText: table['ev.deviceDeclaration.label'] })).toHaveCount(1);
+    await stepFits(page, `packing for Orvek, ${locale}`);
+
+    // Before you cross allows Orvek's 3 hours, and the run goes there.
+    for (let i = 0; i < CHARACTERS.lena.evidenceSlots; i++) await docs.locator('.doc').nth(i).click();
+    await docs.locator('.controls button.primary').click();
+    await expect(page.locator('main.begin-step .stage-label')).toHaveText('5 / 5');
+    await page.locator('main.begin-step .controls button.primary').click();
+    await expect(page.locator('main.run')).toBeVisible();
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('purpose-of-visit-save') ?? '{}'));
+    expect(saved.run.destination).toBe('north');
+    expect(errors).toEqual([]);
+  });
+}
 
 // One look on every screen (9xq.6): the main action is the same amber button from the title to
 // the ending, and Back sits in one top-left row on every setup step, whatever the screen holds.
@@ -188,7 +297,7 @@ test('the main button is one colour on every screen, and Back is in the same top
 
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
   await back('traveler', 'main.traveler-step');
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
 
   await expect(page.locator('main.record-step button.record-continue')).toHaveText("Continue Lena's crossing");
   await back('Your file', 'main.record-step');
@@ -262,8 +371,8 @@ test('choose your traveler: premise heading, role lines, history link, Continue 
   const screen = page.locator('main.traveler-step');
   await expect(screen.locator('.setup-title')).toHaveText('Purpose of Visit');
   await expect(screen.locator('.traveler-scene')).toBeVisible();
-  await expect(screen.locator('.stage-label')).toHaveText('1 / 3 · Traveler');
-  await expect(screen.locator('.stage-label .amber')).toHaveText('1 / 3');
+  await expect(screen.locator('.stage-label')).toHaveText('2 / 5 · Traveler');
+  await expect(screen.locator('.stage-label .amber')).toHaveText('2 / 5');
   await expect(screen.getByRole('heading', { name: "You're going home. Your father is in the hospital." })).toBeVisible();
 
   // A two-sentence premise at most: count every sentence that ends in . ! or ?
@@ -337,8 +446,9 @@ test('choose your traveler: premise heading, role lines, history link, Continue 
   await expect(detail.locator('.traveler-details dd')).toHaveText(['why', 'can', 'complication', 'protects', 'wants'].map((k) => en[`char.mark.${k}`]));
   await fits(page, 'Mark picked, history open', true);
 
+  // The destination briefing comes next, before packing (70r.3).
   await cont.click();
-  await expect(page.locator('.setup .doc').first()).toBeVisible();
+  await expect(page.locator('main.briefing-step')).toBeVisible();
   await expect(page.locator('.setup .controls button.primary')).toHaveText('Continue');
   expect(errors).toEqual([]);
 });
@@ -378,13 +488,13 @@ test('prepare your documents, begin the crossing, and Back keeps the picks', asy
   await pickArrival(page);
   await expect(page.getByRole('radiogroup', { name: 'Choose your traveler' })).toBeVisible();
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
 
   // Screen 2: stage, title and count, the bulletin bar, six rows whose lines do not wrap.
   const docsScreen = page.locator('main.documents-step');
   await expect(docsScreen.getByRole('heading', { name: 'Pack your documents' })).toBeVisible();
-  await expect(docsScreen.locator('.stage-label')).toHaveText('2 / 3 · Preparation');
-  await expect(docsScreen.locator('.stage-label .amber')).toHaveText('2 / 3');
+  await expect(docsScreen.locator('.stage-label')).toHaveText('4 / 5 · Preparation');
+  await expect(docsScreen.locator('.stage-label .amber')).toHaveText('4 / 5');
   await expect(docsScreen.locator('.pack-count')).toHaveText('0 of 3 packed');
 
   // One bar, one icon, and each line is one sentence: exactly one terminal . ! or ?, at the end.
@@ -464,7 +574,7 @@ test('prepare your documents, begin the crossing, and Back keeps the picks', asy
   await begin.getByRole('button', { name: 'Back', exact: true }).click();
   const lena = page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena'));
   await expect(lena).toHaveAttribute('aria-checked', 'true');
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   await expect(docsScreen.locator('.doc[aria-pressed="true"]')).toHaveCount(chosen.length);
   await cont.click();
 
@@ -481,7 +591,7 @@ test('packing at large text: a "more below" cue until the list is scrolled to th
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const docsScreen = page.locator('main.documents-step');
   await expect(docsScreen.locator('.doc')).toHaveCount(PACKABLE.length);
   await expect(docsScreen.locator('.more-below')).toHaveCount(0);
@@ -518,7 +628,7 @@ for (const [n, bulletin] of BULLETINS.entries()) {
       Date.now = w.__now; Math.random = w.__random;
     });
     await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
-    await page.locator('.traveler-step .controls button.primary').click();
+    await continueTraveler(page);
 
     const docsScreen = page.locator('main.documents-step');
     // The day's warning, then on a customs day a second line for cash.
@@ -553,9 +663,16 @@ for (const [n, bulletin] of BULLETINS.entries()) {
         expect(below!.y, `${id}: Reveals on its own line under the topics`).toBeGreaterThanOrEqual(topics!.y + topics!.height - 1);
       }
     }
-    // The bigger rows still fit: six rows and Continue with no scroll.
+    // The bigger rows still fit with the one-line bulletins: six rows and Continue with no scroll.
+    // The customs day's two sentences and the briefing's rules line (70r.3) cost about a row,
+    // so there the list scrolls a little and says so, with Continue pinned in view.
     const scrolls = await page.evaluate(() => { const b = document.querySelector('.documents-step .setup-body')!; return b.scrollHeight - b.clientHeight; });
-    expect(scrolls, `packing list scrolls under the ${bulletin} bulletin`).toBeLessThanOrEqual(0);
+    if (also) {
+      expect(scrolls, `packing list scrolls under the ${bulletin} bulletin`).toBeLessThanOrEqual(80);
+      if (scrolls > 0) await expect(docsScreen.locator('.more-below')).toBeVisible();
+    } else {
+      expect(scrolls, `packing list scrolls under the ${bulletin} bulletin`).toBeLessThanOrEqual(0);
+    }
     await stepFits(page, `documents, ${bulletin} bulletin`);
     expect(errors).toEqual([]);
   });

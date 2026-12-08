@@ -9,7 +9,7 @@ import { BULLETINS, CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, MISSION_MIN_TIME, S
 import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { ClaimId, RunState, Screen } from '../src/game/types';
 import { CHECKPOINTS } from '../src/game/types';
-import { openReturning, openSaved, pickArrival } from './returning';
+import { continueTraveler, openReturning, openSaved, pickArrival, pickDestination } from './returning';
 import { SAMPLE_FILES } from '../src/game/carry';
 
 // The run screen at 390x844, a border counter: the header says where you stand, the
@@ -60,7 +60,7 @@ test('run screen: strip, scrutiny sheet, settings sheet and fit at 390x844', asy
 
   // Mark starts with 1 scrutiny.
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('mark')).click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const cont = page.locator('.documents-step .controls button.primary');
   const docs = page.locator('.documents-step .doc');
   for (let i = 0; !(await cont.isEnabled()); i++) await docs.nth(i).click();
@@ -117,7 +117,7 @@ test('the run header, the tray and its pixel icons, at the first checkpoint', as
 
   // Lena starts with no scrutiny.
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const cont = page.locator('.documents-step .controls button.primary');
   const docs = page.locator('.documents-step .doc');
   for (let i = 0; !(await cont.isEnabled()); i++) await docs.nth(i).click();
@@ -458,7 +458,7 @@ test('each checkpoint has its own named scene, and so do the traveler, packing a
   await pickArrival(page);
   await expectPicture(page, '.traveler-scene', 'traveler', t('scene.traveler'));
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   await expectPicture(page, '.pack-scene', 'preparation', t('scene.preparation'));
 
   const base = newRun({ character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
@@ -497,7 +497,7 @@ test('Before you cross shows the road to the border above the heading, and Begin
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const cont = page.locator('.documents-step .controls button.primary');
   const docs = page.locator('.documents-step .doc');
   for (let i = 0; !(await cont.isEnabled()); i++) await docs.nth(i).click();
@@ -579,15 +579,32 @@ test.describe('on a 1280x800 desktop window', () => {
   test('Continue sits within 48 px under the last card on every setup screen', async ({ page }) => {
     await openReturning(page);
     await page.locator('.title-screen button.primary').click();
-    await pickArrival(page);
+    await page.locator('main.level-step button.level[data-level="arrival"]').click();
 
     const gaps: Record<string, number> = {};
+    // The destination step: the whole map and three regions, Continue under the last one.
+    gaps.destination = await continueGap(page, 'destination-step', '.region');
+    await pickDestination(page, 'north');
     gaps.traveler = await continueGap(page, 'traveler-step', '.traveler');
     await page.getByRole('radio').first().click();
     // With a pick, the history link joins the cards and Continue stays right under it.
     gaps.travelerPicked = await continueGap(page, 'traveler-step', '.history');
     await page.locator('.traveler-step .controls button.primary').click();
+    gaps.briefing = await continueGap(page, 'briefing-step', '.briefing-deadline');
+    await page.locator('.briefing-step .controls button.primary').click();
 
+    // Orvek's packing has a seventh row, its device declaration, so the list scrolls a little
+    // here and says so, with Continue pinned in view under it.
+    const north = page.locator('main.documents-step');
+    await expect(north.locator('.doc')).toHaveCount(7);
+    await expect(north.locator('.more-below')).toBeVisible();
+    await expect(north.locator('.controls button.primary')).toBeInViewport({ ratio: 1 });
+    // The six-row packing (the capital's) fits with Continue right under it.
+    await north.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('main.briefing-step').getByRole('button', { name: 'Back', exact: true }).click();
+    await page.locator('main.traveler-step').getByRole('button', { name: 'Back', exact: true }).click();
+    await pickDestination(page, 'capital');
+    await continueTraveler(page);
     gaps.packing = await continueGap(page, 'documents-step', '.doc');
     const cont = page.locator('.documents-step .controls button.primary');
     const docs = page.locator('.documents-step .doc');
@@ -632,7 +649,7 @@ test.describe('on a 1024x768 window in Russian', () => {
     await page.locator('.title-screen button.primary').click();
     await page.locator('main.level-step button.level[data-level="departure"]').click();
     await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
-    await page.locator('.traveler-step .controls button.primary').click();
+    await continueTraveler(page);
     await page.locator('main.record-step button.record-continue').click();
     const docs = page.locator('.documents-step .doc');
     for (let i = 0; i < CHARACTERS.lena.evidenceSlots; i++) await docs.nth(i).click();
@@ -652,7 +669,7 @@ test('at 390x844 Continue stays pinned in view while the packing list scrolls', 
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   // Large text, so the list is sure to be longer than the screen.
   await page.evaluate(() => { document.documentElement.style.fontSize = '24px'; });
 

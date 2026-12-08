@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en';
 import { CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS } from '../src/game/content/world';
 import type { CharacterId } from '../src/game/types';
-import { openReturning, pickArrival } from './returning';
+import { continueTraveler, openReturning, pickArrival } from './returning';
 
 // The queue before each checkpoint at 390x844: one beat per tap, a scene cropped around
 // the booth (200-240 px), the current beat alone under it at 18/26 px, then one button up
@@ -16,7 +16,7 @@ async function startRun(page: Page, id: CharacterId) {
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf(id)).click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const docs = page.locator('.documents-step .doc');
   for (let i = 0; i < CHARACTERS[id].evidenceSlots; i++) await docs.nth(i).click();
   await page.locator('.documents-step .controls button.primary').click();
@@ -201,7 +201,7 @@ test('the packing screen shows one message, and a queue beat read on an earlier 
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const prep = page.locator('main.documents-step .prep-message');
   await expect(prep).toHaveCount(1);
   await expect(prep).toContainText(en['msg.prep']);
@@ -225,7 +225,7 @@ test('the packing screen shows one message, and a queue beat read on an earlier 
   await page.locator('button.choose-crossing').click();
   await pickArrival(page);
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   for (let i = 0; i < CHARACTERS.lena.evidenceSlots; i++) await docs.nth(i).click();
   await page.locator('.documents-step .controls button.primary').click();
   await page.locator('.begin-step .controls button.primary').click();

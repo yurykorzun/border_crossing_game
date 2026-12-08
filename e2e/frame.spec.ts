@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { newRun } from '../src/game/engine';
 import { freshSave } from '../src/game/save';
 import type { RunState } from '../src/game/types';
-import { openReturning, openSaved, pickArrival } from './returning';
+import { continueTraveler, openReturning, openSaved, pickArrival } from './returning';
 
 // One frame on every screen (src/index.css "One frame on every screen" and the type scale in
 // :root): every button at least 52 px tall, main text 18 px on about 26 px, no sans text under
@@ -96,7 +96,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
       widths.traveler = await expectFrame(page, 'traveler', '.traveler-name');
       await page.getByRole('radio').first().click();
       widths.travelerPicked = await expectFrame(page, 'traveler, picked', '.traveler-name');
-      await page.locator('.traveler-step .controls button.primary').click();
+      await continueTraveler(page);
       widths.packing = await expectFrame(page, 'packing', '.doc-name');
       const cont = page.locator('.documents-step .controls button.primary');
       const docs = page.locator('.documents-step .doc');
@@ -173,7 +173,7 @@ test('at 390x844 the tray sits directly under the decisions on the queue, desk a
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const cont = page.locator('.documents-step .controls button.primary');
   const docs = page.locator('.documents-step .doc');
   for (let i = 0; !(await cont.isEnabled()); i++) await docs.nth(i).click();

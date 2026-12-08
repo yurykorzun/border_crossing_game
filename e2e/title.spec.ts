@@ -5,7 +5,7 @@ import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { SaveData } from '../src/game/save';
 import { en } from '../src/i18n/en';
 import type { RunState } from '../src/game/types';
-import { openReturning } from './returning';
+import { continueTraveler, openReturning, pickDestination } from './returning';
 
 // The title (g0q.2): the name, the premise, Begin and a quiet Settings. A saved run gets Resume
 // crossing and New crossing instead of Begin. No level list while only one level is open, and no
@@ -98,7 +98,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
       // A reload offers it again; New crossing drops it and keeps endings and settings.
       await page.reload();
       await title.locator('button.new-crossing').click();
-      await expect(page.locator('main.traveler-step')).toBeVisible();
+      await expect(page.locator('main.destination-step')).toBeVisible();
       await expect(page.locator('main.level-step')).toHaveCount(0);
       const cleared = await readSave(page);
       expect(cleared.run).toBeNull();
@@ -106,8 +106,9 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
       expect(cleared.settings).toEqual(settings);
 
       // Through to a new run at the first desk, endings still kept.
+      await pickDestination(page, 'capital');
       await page.getByRole('radio').first().click();
-      await page.locator('.traveler-step .controls button.primary').click();
+      await continueTraveler(page);
       const docs = page.locator('.documents-step .doc');
       const cont = page.locator('.documents-step .controls button.primary');
       for (let i = 0; i < (await docs.count()) && !(await cont.isEnabled()); i++) await docs.nth(i).click();
@@ -137,7 +138,7 @@ test('with one level open the level list never shows, fresh or returning', async
   await page.reload();
   await expect(page.locator('main.title-screen .levels')).toHaveCount(0);
   await page.locator('.title-screen button.begin').click();
-  await expect(page.locator('main.traveler-step')).toBeVisible();
+  await expect(page.locator('main.destination-step')).toBeVisible();
   await expect(page.locator('main.level-step')).toHaveCount(0);
   await expect(page.getByText(en['ui.pickLevel'])).toHaveCount(0);
 });
