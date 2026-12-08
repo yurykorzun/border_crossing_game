@@ -741,6 +741,81 @@ export function warningShares(setups: SetupResult[]): WarningShare[] {
   });
 }
 
+/** How many of a destination's standing rules (Requirement.evidence) a packing brings a document for. */
+export const rulesCovered = (loadout: readonly EvidenceId[], destination: DestinationId): number =>
+  DESTINATIONS[destination].requirements.filter((r) => r.evidence.some((id) => loadout.includes(id))).length;
+
+export interface BriefingSplit {
+  /** Mean homeChance of packings with a document for every standing rule, and how many there are. */
+  covered: number;
+  coveredCount: number;
+  /** The same for packings with a document for some rules but not all. */
+  partial: number;
+  partialCount: number;
+  /** The same for packings with a document for none of them. */
+  ignored: number;
+  ignoredCount: number;
+}
+
+export interface BriefingShare extends BriefingSplit {
+  destination: DestinationId;
+  /** The same split within each character, because characters differ in difficulty (WarningShare.byCharacter). */
+  byCharacter: (BriefingSplit & { character: CharacterId })[];
+}
+
+/**
+ * Per destination: do packings that cover its standing rules get home in time more often than
+ * packings that ignore them (70r.4)? If not, reading the briefing does not pay. Only setups
+ * with a destination count.
+ */
+export function briefingShares(setups: SetupResult[]): BriefingShare[] {
+  const mean = (list: SetupResult[]) => list.reduce((a, s) => a + s.homeChance, 0) / (list.length || 1);
+  const split = (destination: DestinationId, list: SetupResult[]): BriefingSplit => {
+    const all = DESTINATIONS[destination].requirements.length;
+    const by = (keep: (n: number) => boolean) => list.filter((s) => keep(rulesCovered(s.setup.loadout, destination)));
+    const [covered, partial, ignored] = [by((n) => n === all), by((n) => n > 0 && n < all), by((n) => n === 0)];
+    return {
+      covered: mean(covered), coveredCount: covered.length,
+      partial: mean(partial), partialCount: partial.length,
+      ignored: mean(ignored), ignoredCount: ignored.length,
+    };
+  };
+  return DESTINATION_IDS.flatMap((destination) => {
+    const here = setups.filter((s) => s.setup.destination === destination);
+    if (!here.length) return [];
+    const byCharacter = CHARACTER_IDS.map((character) => ({ character, ...split(destination, here.filter((s) => s.setup.character === character)) }));
+    return [{ destination, ...split(destination, here), byCharacter }];
+  });
+}
+
+export interface DominantPacking {
+  destination: DestinationId;
+  character: CharacterId;
+  loadout: EvidenceId[];
+}
+
+/**
+ * Packings at least as good as every other packing of the same character at the same
+ * destination in every bulletin, by homeChance (70r.4). One of them means the briefing and
+ * the bulletin stop mattering there: the player can pack it and never read either. Each one
+ * goes to balance (border_crossing_game-plj).
+ */
+export function dominantPackings(setups: SetupResult[]): DominantPacking[] {
+  const out: DominantPacking[] = [];
+  for (const destination of DESTINATION_IDS)
+    for (const character of CHARACTER_IDS) {
+      const mine = setups.filter((s) => s.setup.destination === destination && s.setup.character === character);
+      const packings = new Map<string, EvidenceId[]>(mine.map((s) => [s.setup.loadout.join(), s.setup.loadout]));
+      if (packings.size < 2) continue;
+      const chance = (loadout: string, bulletin: BulletinId) => mine.find((s) => s.setup.bulletin === bulletin && s.setup.loadout.join() === loadout)?.homeChance;
+      const bulletins = BULLETINS.filter((b) => mine.some((s) => s.setup.bulletin === b));
+      for (const [key, loadout] of packings)
+        if (bulletins.every((b) => [...packings.keys()].every((other) => (chance(key, b) ?? -1) >= (chance(other, b) ?? -1))))
+          out.push({ destination, character, loadout });
+    }
+  return out;
+}
+
 /**
  * Walks `setups`. Then, unless `judge` is false, judges the whole report (judged()). A part of a
  * level walked on its own thread (walkGroups()) passes false, because a rule's card or a regional

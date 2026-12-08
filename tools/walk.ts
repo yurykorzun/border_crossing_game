@@ -10,9 +10,9 @@
 // src/game/bots.ts): a rule earns its place when ignoring it gets home in time
 // less often. --ignore <rule> plays only that rule, in the level that has it.
 import { writeFileSync } from 'node:fs';
-import { ENDING_RANK, neverPicked, walk, walkSetups, warningShares } from '../src/game/walk';
+import { ENDING_RANK, briefingShares, dominantPackings, neverPicked, rulesCovered, walk, walkSetups, warningShares } from '../src/game/walk';
 import { PICKING_STYLES, WALK_SEEDS, pickedAnswers, ruleOf, ruleShares } from '../src/game/bots';
-import { BULLETIN_TOPICS } from '../src/game/content/world';
+import { BULLETINS, BULLETIN_TOPICS, DESTINATIONS } from '../src/game/content/world';
 import { LEVELS, LEVEL_IDS, isLevelId } from '../src/game/content/levels';
 import { setLocale } from '../src/i18n';
 import type { SetupResult } from '../src/game/walk';
@@ -128,6 +128,42 @@ for (const level of levels) {
       console.log(`    ${c.character.padEnd(27)} covered ${side(c.covered, c.coveredCount)}   ignored ${side(c.ignored, c.ignoredCount)}`);
     }
   }
+  // 70r.4: per destination, what each packing gets, and whether covering the standing rules pays.
+  const briefings = briefingShares(r.setups);
+  for (const b of briefings) {
+    const here = r.setups.filter((s) => s.setup.destination === b.destination);
+    const rules = DESTINATIONS[b.destination].requirements.map((q) => `${q.id} [${q.evidence.join(' or ')}]`).join(', ');
+    console.log(`\nDestination ${b.destination}: guaranteed / lucky ending and homeInTime chance per packing, by bulletin`);
+    console.log(`  standing rules: ${rules}`);
+    console.log(`  ${'character / packing (rules covered)'.padEnd(64)} ${BULLETINS.map((x) => x.padEnd(34)).join('')}`);
+    for (const character of new Set(here.map((s) => s.setup.character)))
+      for (const loadout of new Set(here.filter((s) => s.setup.character === character).map((s) => s.setup.loadout.join(' + ')))) {
+        const mine = here.filter((s) => s.setup.character === character && s.setup.loadout.join(' + ') === loadout);
+        const cell = (bulletin: string) => {
+          const s = mine.find((x) => x.setup.bulletin === bulletin);
+          return (s ? `${s.guaranteed} / ${s.best} ${pct(s.homeChance)}` : '-').padEnd(34);
+        };
+        const label = `${character} / ${loadout} (${rulesCovered(mine[0].setup.loadout, b.destination)})`;
+        console.log(`  ${label.padEnd(64)} ${BULLETINS.map(cell).join('')}`);
+      }
+  }
+  if (briefings.length) {
+    console.log('\nStanding rules: homeInTime chance with random answers and deals, packings that cover every rule vs some vs none');
+    console.log('  (the verdict compares within one character, because characters differ in difficulty)');
+    for (const b of briefings) {
+      const compared = b.byCharacter.filter((c) => c.coveredCount * c.ignoredCount > 0);
+      const verdict = compared.length && compared.every((c) => c.covered > c.ignored) ? 'ok' : 'BRIEFING MEANS NOTHING';
+      const side = (x: number, n: number) => (n ? `${pct(x)} (${n})` : '-');
+      console.log(`  ${b.destination.padEnd(10)} covering ${side(b.covered, b.coveredCount)}   some ${side(b.partial, b.partialCount)}   ignoring ${side(b.ignored, b.ignoredCount)}   ${verdict}`);
+      for (const c of b.byCharacter)
+        console.log(`    ${c.character.padEnd(8)} covering ${side(c.covered, c.coveredCount)}   some ${side(c.partial, c.partialCount)}   ignoring ${side(c.ignored, c.ignoredCount)}`);
+    }
+    // A packing that is never worse than another in any bulletin makes reading the briefing pointless (for plj).
+    const dominant = dominantPackings(r.setups);
+    console.log(`\nDominant packings (at least as good as every other in every bulletin, by homeInTime chance): ${dominant.length}`);
+    for (const d of dominant) console.log(`  DOMINANT ${d.destination} / ${d.character} / ${d.loadout.join(' + ')}`);
+  }
+
   console.log(`\nEnd states by ending (share of branches, not of players), ${total} total:`);
   for (const [e, n] of Object.entries(r.endings)) console.log(`  ${e.padEnd(12)} ${n} (${((n / total) * 100).toFixed(1)}%)`);
 
