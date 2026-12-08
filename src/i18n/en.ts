@@ -704,8 +704,6 @@ export const en: Record<string, string> = {
   'enc.p_employer.q': '"Your residence permit abroad says you work there. Who pays you?"',
   'enc.p_employer.evidence.label': 'Show {cardThe}',
   'enc.p_employer.evidence.reaction': 'She copies the company name into a form.',
-  'enc.p_employer.evidence.destination.capital.reaction': 'The capital checks foreign employment, so she phones the company register before she copies the name.',
-  'enc.p_employer.evidence.event': 'Company lookup',
   'enc.p_employer.check.label': 'Let them look up the company',
   'enc.p_employer.check.event': 'Company lookup',
   'enc.p_employer.check.reaction': 'She looks up the company in the register.',
@@ -790,11 +788,23 @@ export const en: Record<string, string> = {
   'enc.p_host.evidence.label': 'Show {cardThe}',
   'enc.p_host.evidence.reaction': 'The clerk copies the address.',
   // Your mother's letter in each region (EVIDENCE.motherLetter): the same invitation, read by that region's rule.
-  'enc.p_host.evidence.destination.capital.motherLetter.reaction': 'The clerk copies the address. "The capital wants registered accommodation. Customs will check it."',
+  // In the capital a family address is not registered accommodation (NO_REGISTRATION in encounters.ts): the clerk checks the address register.
+  'enc.p_host.evidence.destination.capital.motherLetter.label': 'Show {cardThe}',
+  'enc.p_host.evidence.destination.capital.motherLetter.event': 'Address register check',
+  'enc.p_host.evidence.destination.capital.motherLetter.reaction': 'The clerk checks the address register. "The capital wants registered accommodation. Customs will check it."',
   'enc.p_host.evidence.destination.north.motherLetter.reaction': '"Your mother sponsors you for Orvek, then." The clerk files the letter as her statement.',
   'enc.p_host.evidence.destination.south.motherLetter.reaction': 'The clerk copies the address and every relative the letter names. "Any of them across the border?"',
+  // On the way to Orvek with no sponsor shown (NO_SPONSOR in encounters.ts): a booking, a deed or her address said aloud sponsors nobody.
+  'enc.p_host.evidence.noSponsor.reaction': 'The clerk copies the address. "Orvek is restricted, and this sponsors nobody." She phones the town\'s permit office.',
+  'enc.p_host.evidence.event': 'Permit office call',
   'enc.p_host.mother.label': "Give {contact}'s address",
   'enc.p_host.mother.reaction': 'The clerk notes her address and number.',
+  'enc.p_host.mother.noSponsor.reaction': 'The clerk notes her address. "Orvek is restricted. No invitation from her?" She phones the town\'s permit office.',
+  'enc.p_host.mother.event': 'Permit office call',
+  // In the capital with no booking or deed shown (NO_REGISTRATION in encounters.ts): her address is checked against the register.
+  'enc.p_host.mother.noRegistration.label': "Give {contact}'s address",
+  'enc.p_host.mother.noRegistration.event': 'Address register check',
+  'enc.p_host.mother.noRegistration.reaction': 'The clerk checks her address in the register. "The capital wants registered accommodation."',
   'enc.p_host.undecided.label': '"I haven\'t decided yet."',
   'enc.p_host.undecided.reaction': '"You came all this way without a place to sleep?" The clerk moves on.',
   'enc.p_host.undecided.bulletin.accommodation.reaction': '"Nobody to stay with, in your own town?" The clerk flags it.',

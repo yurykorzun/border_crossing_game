@@ -280,7 +280,7 @@ describe('too late endings', () => {
   };
 
   it('missing the bus: the hours run out before the last checkpoint is done', () => {
-    const { final, states } = honest(17);
+    const { final, states } = honest(2);
     expect(final.ending).toBe('tooLate');
     expect(final.time).toBe(0);
     // The first state with no hours left is still at a desk, not at the ending.
@@ -290,7 +290,7 @@ describe('too late endings', () => {
   });
 
   it('arriving too late: through the border with hours left, but fewer than the trip', () => {
-    const { final } = honest(8);
+    const { final } = honest(5);
     expect(final.ending).toBe('tooLate');
     expect(final.time).toBeGreaterThan(0);
     expect(final.time).toBeLessThan(travelOf(final));
@@ -298,8 +298,8 @@ describe('too late endings', () => {
   });
 
   it('gives the two runs different ending text', () => {
-    const a = honest(17).final;
-    const b = honest(8).final;
+    const a = honest(2).final;
+    const b = honest(5).final;
     for (const part of ['title', 'body']) {
       const ka = `ending.${endingText(a)}.${part}`;
       const kb = `ending.${endingText(b)}.${part}`;
@@ -319,15 +319,63 @@ describe('destinations', () => {
     expect(enforced(s).map((r) => r.id)).toEqual(['north.sponsor']);
     const open = choices(s).filter((o) => !o.blocked && !o.card && o.approach.kind !== 'evidence');
     expect(open.map((o) => o.approach.id).sort()).toEqual(['mother', 'undecided']);
-    // Every way through without a sponsor's paper costs something: your mother named, or an hour.
+    // Every way through without a sponsor's paper costs something: the permit office's two hours (fqs).
     for (const o of open) expect(costsOf(s, o), o.approach.id).not.toEqual([]);
     const n = step(s, { type: 'choose', approach: 'undecided' });
-    expect(s.time - n.time).toBe(1);
+    expect(s.time - n.time).toBe(2);
     expect(n.reaction?.map((l) => l.key)).toContain('enc.p_host.undecided.destination.north.reaction');
     expect(n.ending).toBeNull();
     // In the Capital the same answer is free: the hour is Orvek's rule, not the clerk's.
     const capital = at(to('capital'), 'p_host', { slot: 1 });
     expect(step(capital, { type: 'choose', approach: 'undecided' }).time).toBe(capital.time);
+  });
+
+  // fqs: in Orvek a booking or her address said aloud sponsors nobody, so they cost the permit
+  // office's two hours too. Her letter, shown now or earlier, is the sponsor and costs nothing.
+  it.each([
+    ['the hotel booking', lenaNoSponsor, { type: 'choose', approach: 'evidence', card: 'hotel' }, 2, 'enc.p_host.evidence.noSponsor.reaction'],
+    ["your mother's address", lenaNoSponsor, { type: 'choose', approach: 'mother' }, 2, 'enc.p_host.mother.noSponsor.reaction'],
+    ["your mother's letter", { ...lenaNoSponsor, loadout: ['motherLetter', 'hotel', 'hospitalNote'] }, { type: 'choose', approach: 'evidence', card: 'motherLetter' }, 0, 'enc.p_host.evidence.destination.north.motherLetter.reaction'],
+  ] as const)('in Orvek, %s at Where will you stay? costs the hours the sponsor rule says', (_, setup, action, hours, reaction) => {
+    const s = at(to('north', setup as RunSetup), 'p_host', { slot: 1 });
+    const n = step(s, action as Action);
+    expect(s.time - n.time).toBe(hours);
+    expect(n.reaction?.map((l) => l.key)).toContain(reaction);
+    // The south has no rule on where you stay: the same answer costs nothing there.
+    const south = at(to('south', setup as RunSetup), 'p_host', { slot: 1 });
+    expect(step(south, action as Action).time).toBe(south.time);
+  });
+
+  // fqs: the capital wants registered accommodation. With no booking or deed shown, now or
+  // earlier, the clerk checks the address register: an hour.
+  it.each([
+    ['the hotel booking', lenaNoSponsor, { type: 'choose', approach: 'evidence', card: 'hotel' }, 0, 'enc.p_host.evidence.reaction'],
+    ["your mother's address", lenaNoSponsor, { type: 'choose', approach: 'mother' }, 1, 'enc.p_host.mother.noRegistration.reaction'],
+    ["your mother's letter", { ...lenaNoSponsor, loadout: ['motherLetter', 'employerLetter', 'hospitalNote'] }, { type: 'choose', approach: 'evidence', card: 'motherLetter' }, 1, 'enc.p_host.evidence.destination.capital.motherLetter.reaction'],
+  ] as const)('in the capital, %s at Where will you stay? costs the hours the registration rule says', (_, setup, action, hours, reaction) => {
+    const s = at(to('capital', setup as RunSetup), 'p_host', { slot: 1 });
+    const n = step(s, action as Action);
+    expect(s.time - n.time).toBe(hours);
+    expect(n.reaction?.map((l) => l.key)).toContain(reaction);
+  });
+
+  it('in the capital, a booking shown earlier still counts at Where will you stay?', () => {
+    const s = at(to('capital'), 'p_stay', { slot: 1 });
+    const shown = step(s, { type: 'choose', approach: 'evidence', card: 'hotel' });
+    expect(shown.used).toContain('hotel');
+    const host = at({ ...shown, reaction: null }, 'p_host', { slot: 1 });
+    const n = step(host, { type: 'choose', approach: 'mother' });
+    expect(host.time - n.time).toBe(0);
+    expect(n.reaction?.map((l) => l.key)).not.toContain('enc.p_host.mother.noRegistration.reaction');
+  });
+
+  it('in Orvek, a sponsor letter shown earlier still counts at Where will you stay?', () => {
+    const s = at(to('north', { ...lenaNoSponsor, loadout: ['motherLetter', 'hotel', 'hospitalNote'] }), 'p_purpose');
+    const shown = step(s, { type: 'choose', approach: 'evidence', card: 'motherLetter' });
+    const host = at({ ...shown, reaction: null }, 'p_host', { slot: 1 });
+    const n = step(host, { type: 'choose', approach: 'mother' });
+    expect(host.time - n.time).toBe(0);
+    expect(n.reaction?.map((l) => l.key)).not.toContain('enc.p_host.mother.noSponsor.reaction');
   });
 
   it('travel time decides tooLate per region', () => {
@@ -347,16 +395,17 @@ describe('destinations', () => {
   // customs in the capital, stands as her sponsor statement in Orvek, and names the family in the south.
   const letter: RunSetup = { character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'customs', seed: 7 };
   it.each([
-    ['capital', { familyAddress: ['passport', 'customs'] }, 'enc.p_host.evidence.destination.capital.motherLetter.reaction'],
-    ['north', { familyAddress: ['passport'], hostStatement: ['passport'] }, 'enc.p_host.evidence.destination.north.motherLetter.reaction'],
-    ['south', { familyAddress: ['passport'], relativeNamed: ['passport'] }, 'enc.p_host.evidence.destination.south.motherLetter.reaction'],
-  ] as const)("the mother's letter at Where will you stay? in the %s", (destination, facts, reaction) => {
+    ['capital', { familyAddress: ['passport', 'customs'] }, 'enc.p_host.evidence.destination.capital.motherLetter.reaction', 1],
+    ['north', { familyAddress: ['passport'], hostStatement: ['passport'] }, 'enc.p_host.evidence.destination.north.motherLetter.reaction', 0],
+    ['south', { familyAddress: ['passport'], relativeNamed: ['passport'] }, 'enc.p_host.evidence.destination.south.motherLetter.reaction', 0],
+  ] as const)("the mother's letter at Where will you stay? in the %s", (destination, facts, reaction, hours) => {
     const s = at(to(destination, letter), 'p_host', { slot: 1 });
     const n = step(s, { type: 'choose', approach: 'evidence', card: 'motherLetter' });
     expect(n.facts).toEqual(facts);
     expect(n.reaction?.map((l) => l.key)).toEqual([reaction]);
-    // None of the three costs an hour: the rule changes what the letter tells, not the clock.
-    expect(n.time).toBe(s.time);
+    // The rule changes what the letter tells. Only the capital also charges the clock: a
+    // family address is not registered accommodation, so the clerk checks the register (fqs).
+    expect(s.time - n.time).toBe(hours);
   });
 
   it('in Orvek a hotel you named means your mother is no sponsor, so the letter stays a plain address', () => {
@@ -364,13 +413,15 @@ describe('destinations', () => {
     expect(step(s, { type: 'choose', approach: 'evidence', card: 'motherLetter' }).facts).toEqual({ familyAddress: ['passport'] });
   });
 
-  it("the employer letter costs an hour at the capital's employment check only, and the regional documents pack only for their region", () => {
+  it('the employer letter costs no hours at the employment check anywhere, and the regional documents pack only for their region', () => {
     const work: RunSetup = { character: 'lena', loadout: ['employerLetter', 'hotel', 'returnTicket'], bulletin: 'customs', seed: 7 };
     for (const d of DESTINATION_IDS) {
       const s = at(to(d, work), 'p_employer', { slot: 1, claims: ['shortTrip'] });
       const n = step(s, { type: 'choose', approach: 'evidence', card: 'employerLetter' });
-      expect(s.time - n.time, d).toBe(d === 'capital' ? 1 : 0);
-      expect(n.reaction?.map((l) => l.key), d).toEqual([d === 'capital' ? 'enc.p_employer.evidence.destination.capital.reaction' : 'enc.p_employer.evidence.reaction']);
+      // The letter is the paper the capital's employment check wants: before fqs it cost an
+      // hour there, so heeding the briefing was charged.
+      expect(s.time - n.time, d).toBe(0);
+      expect(n.reaction?.map((l) => l.key), d).toEqual(['enc.p_employer.evidence.reaction']);
       // The customs cash question reads the letter the same everywhere.
       const cash = at(to(d, work), 'c_cash', { checkpoint: 1 });
       expect(step(cash, { type: 'choose', approach: 'evidence', card: 'employerLetter' }).time, d).toBe(cash.time);

@@ -206,9 +206,11 @@ export interface Approach {
   /**
    * While `when` holds, the answer reads `<key>.<worded.key>.label`/`.reaction` where that
    * text exists: wording for what the desk already has (c_host's mother answer says
-   * "a second number" only when customs had a number for her, HOST_NUMBER).
+   * "a second number" only when customs had a number for her, HOST_NUMBER). A list is read
+   * in order and the first whose `when` holds and whose text exists is used (p_host is
+   * worded for Orvek's sponsor rule and for the capital's registration rule, fqs).
    */
-  worded?: { when: Cond; key: string };
+  worded?: { when: Cond; key: string } | { when: Cond; key: string }[];
   /**
    * A record check that confirms the card's point at the desk (the employer register):
    * like a document shown, it verifies the point for the later desks (RunState.verified).

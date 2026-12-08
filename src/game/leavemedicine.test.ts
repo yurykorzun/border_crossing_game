@@ -61,9 +61,12 @@ describe('leave the medicine (c_medicine)', () => {
   });
 
   it('a bot run reaches it in Orvek on a customs day, and the same run to the capital does not', () => {
-    // azv.14: passport control leaves this run 6 hours, so only the 3-hour trip north makes it tight.
+    // azv.14: passport control leaves this run 6 hours in the capital, where the 2-hour trip
+    // leaves room for the wait. On the way to Orvek it leaves 4, because the liar names the
+    // hotel at Where will you stay? and a booking sponsors nobody there (the permit office's
+    // two hours, fqs), and the trip north is 3 hours.
     const north = liarAtMedicine('north');
-    expect(north.time).toBe(6);
+    expect(north.time).toBe(4);
     expect(ids(north)).toContain('leave');
     const capital = liarAtMedicine('capital');
     expect(capital.time).toBe(6);

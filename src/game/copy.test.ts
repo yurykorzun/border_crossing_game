@@ -138,10 +138,15 @@ describe('a time cost names what the hours are spent on', () => {
     'enc.p_photo.questions': { always: 2, most: 3 },
     'enc.p_secondPassport.handOver': { always: 1, most: 2 },
     // The capital phones the company register about the letter too (capital.employment, 70r.2).
-    'enc.p_employer.evidence': { always: 0, most: 1 },
     'enc.p_employer.check': { always: 1, most: 1 },
     // No place to stay costs an hour only on the way to Orvek, a restricted town (70r.1).
-    'enc.p_host.undecided': { always: 0, most: 1 },
+    // fqs: two hours there, and the same for any answer while no sponsor letter is shown,
+    // because leaving the letter at home got home more often than packing it. In the capital
+    // an answer with no booking or deed shown costs the address register's hour. The two
+    // never hold together, so 3 here (every conditional hour summed) is 2 at most in play.
+    'enc.p_host.undecided': { always: 0, most: 2 },
+    'enc.p_host.evidence': { always: 0, most: 3 },
+    'enc.p_host.mother': { always: 0, most: 3 },
     'enc.c_medicine.declare': { always: 1, most: 2 },
     'enc.c_cash.count': { always: 1, most: 1 },
     'enc.c_shortTrip.admit': { always: 1, most: 1 },
