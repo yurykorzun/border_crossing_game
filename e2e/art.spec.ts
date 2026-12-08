@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import { en } from '../src/i18n/en';
 import { ru } from '../src/i18n/ru';
 import { CHARACTERS, CHARACTER_IDS } from '../src/game/content/world';
-import { openReturning, pickArrival } from './returning';
+import { continueTraveler, openReturning, pickArrival } from './returning';
 
 // The art (src/ui/art): icons are pixel art drawn in code, and the scenes and portraits are
 // generated pictures served from this origin (public/art/), so nothing loads from elsewhere.
@@ -36,7 +36,7 @@ test('portraits on the traveler cards and in My story, the queue scene, and no r
   }
 
   await cards.first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const docs = page.locator('.documents-step .doc');
   for (let i = 0; i < CHARACTERS[CHARACTER_IDS[0]].evidenceSlots; i++) await docs.nth(i).click();
   await page.locator('.documents-step .controls button.primary').click();

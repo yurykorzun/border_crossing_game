@@ -1,5 +1,5 @@
 {
-  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants, and the four *supervisor edits (the counter during a secondary inspection), made and picked in the 9xq.8 session the same way, and menu-wide (the landscape menu for laptop and wide screens), picked from seeds 1 to 6 in the 9xq.2 session the same way, and the two traveler portraits (portraitlena, portraitmark), picked from seeds 1 to 6 in the 57b session the same way.",
+  "about": "Every picture in public/art/: how it was made, so tools/art/generate.sh can make it again on laptop 1. width and height are the generated size, out is the WebP in public/art/. A text-to-image scene runs FLUX 3 Image Klein with style + prompt; an edit runs Qwen-Image-Edit-2511 on the source scene's picture with prompt alone. Picked by Yury on 2026-12-03 (picks.json), except boothaway and customsaway (the counter during a check), which were made and picked in the 6j7.2 session for Yury to swap if he wants, and the four *supervisor edits (the counter during a secondary inspection), made and picked in the 9xq.8 session the same way, and menu-wide (the landscape menu for laptop and wide screens), picked from seeds 1 to 6 in the 9xq.2 session the same way, and the two traveler portraits (portraitlena, portraitmark), picked from seeds 1 to 6 in the 57b session the same way, and the destination map (map), picked from seeds 1 to 6 in the 70r.3 session the same way.",
   "style": "Pixel art game scene, low resolution, chunky visible pixels, limited palette of muted green-greys, cream and one warm amber light, quiet uneasy mood, painterly shading, fictional country. Absolutely no text, letters, numbers, signs, logos or flags anywhere.",
   "webp": { "quality": 80 },
   "scenes": {
@@ -193,6 +193,12 @@
       "prompt": "Head and shoulders passport photo portrait of a man in his late thirties, short dark hair and dark stubble, a guarded tired face looking straight at the viewer, a dark charcoal coat over a cream shirt collar, plain muted green-grey wall behind, lit from one side by a warm amber lamp, the rest in soft shadow.",
       "width": 800, "height": 960, "seed": 3,
       "out": { "width": 240, "height": 288 }
+    },
+    "map": {
+      "model": "flux3",
+      "prompt": "Wide top-down painted map of a small fictional country seen from high above, like an old table map lit by a desk lamp: across the top a grey industrial region of factories with smokestacks, dark pine forest and snowy hills; in the middle a walled capital city with clustered roofs and a river running through it; across the bottom a warm southern province of farm fields, low hills and a long winding border river with a single bridge. Three regions clearly separate, a road winding from the bottom border up through the capital to the north. Muted green-grey land, cream paper edges, one warm amber light glow over the capital.",
+      "width": 1536, "height": 768, "seed": 4,
+      "out": { "width": 1080, "height": 540 }
     }
   }
 }

@@ -11,7 +11,7 @@ import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { SaveData } from '../src/game/save';
 import { CHARACTERS, CHARACTER_IDS } from '../src/game/content/world';
 import type { CharacterId } from '../src/game/types';
-import { openReturning } from './returning';
+import { continueTraveler, openReturning, pickArrival } from './returning';
 
 const readSave = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? 'null'), SAVE_KEY) as Promise<SaveData>;
 
@@ -38,8 +38,9 @@ async function turnBack(page: Page) {
 async function finishArrival(page: Page, who: CharacterId) {
   await openReturning(page, []);
   await page.locator('.title-screen button.begin').click();
+  await pickArrival(page);
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf(who)).click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   await packAndBegin(page, CHARACTERS[who].evidenceSlots);
   await turnBack(page);
 }

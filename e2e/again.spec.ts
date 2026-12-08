@@ -5,7 +5,7 @@ import { SAVE_KEY, freshSave } from '../src/game/save';
 import type { SaveData } from '../src/game/save';
 import { t } from '../src/i18n';
 import type { RunState } from '../src/game/types';
-import { openSaved, pickArrival } from './returning';
+import { continueTraveler, openSaved, pickArrival } from './returning';
 
 // Retry Arrival from the ending (the same setup), and Start over from the settings sheet mid-run.
 
@@ -46,7 +46,7 @@ test('Start over in settings mid-run lands on the start of a new run and keeps e
   await page.locator('.title-screen button.primary').click();
   await pickArrival(page);
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
   const docs = page.locator('.documents-step .doc');
   const cont = page.locator('.documents-step .controls button.primary');
   for (let i = 0; i < (await docs.count()) && !(await cont.isEnabled()); i++) await docs.nth(i).click();
@@ -61,8 +61,8 @@ test('Start over in settings mid-run lands on the start of a new run and keeps e
   await page.getByRole('button', { name: t('ui.settings') }).click();
   await page.getByRole('button', { name: t('ui.startOver') }).click();
 
-  // The start of a new run: the first setup screen a returning player sees after Begin.
-  await expect(page.locator('main.traveler-step')).toBeVisible();
+  // The start of a new run: the first setup screen a returning player sees after Begin, Arrival's destination.
+  await expect(page.locator('main.destination-step')).toBeVisible();
   await expect(page.locator('main.run')).toHaveCount(0);
   const after = await readSave(page);
   expect(after.run).toBeNull();

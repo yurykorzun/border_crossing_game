@@ -31,6 +31,7 @@ export const ART = {
   plane: [1080, 513],
   portraitlena: [240, 288],
   portraitmark: [240, 288],
+  map: [1080, 540],
 } as const satisfies Record<string, readonly [number, number]>;
 
 export type ArtName = keyof typeof ART;

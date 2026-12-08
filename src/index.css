@@ -401,6 +401,45 @@ p { margin: 0 0 var(--gap); }
 .traveler-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .traveler-name { color: var(--navy); line-height: 1.25; }
 .traveler-line { font-size: var(--text-small); color: var(--muted); line-height: 1.3; }
+/* Destination (DestinationStep): the mission line, the heading, the whole map, three region cards.
+   The map is never cropped, so its three bands stay whole: it fills the column on a phone and
+   narrows on a short window (2:1, so at most 26vh tall) instead of pushing Continue down. */
+.destination-mission { margin: 0; color: #c5cec9; }
+.region-map { flex: none; width: min(100%, 52vh); margin-inline: auto; border-radius: var(--radius); overflow: hidden; background: #3d4a55; }
+.region-map img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.regions { display: grid; gap: var(--gap); }
+.region {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 2px solid var(--paper-2);
+  border-radius: var(--radius);
+  text-align: start;
+  cursor: pointer;
+}
+.region[aria-checked='true'] { border-color: var(--amber-dark); background: #fffaf0; }
+.region[aria-checked='true'] .radio { background: var(--amber-dark); border-color: var(--amber-paper); }
+.region:focus-visible { outline: 3px solid var(--amber-dark); outline-offset: 2px; }
+.region-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.region-name { color: var(--navy); line-height: 1.25; }
+.region-line { font-size: var(--text-small); color: var(--muted); line-height: 1.3; }
+/* Briefing (BriefingStep): the standing rules on paper, today's bulletin apart under its own
+   heading, then the deadline. */
+.briefing-town { margin: 0; color: #c5cec9; }
+.briefing-rules h3, .briefing-bulletin h3 { font-size: var(--text); margin: 0 0 4px; }
+.briefing-rules ul { margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.briefing-note { margin: 6px 0 0; font-size: var(--text-small); color: var(--muted); }
+.briefing-bulletin { display: flex; flex-direction: column; gap: 6px; }
+.briefing-bulletin h3 { color: var(--paper); }
+.briefing-bulletin .briefing-note { margin: 0; color: #c5cec9; }
+.briefing-deadline { margin: 0; font-weight: 600; color: var(--paper); }
+/* Packing keeps the briefing's rules in one line over the bulletin. */
+.requirements-line { margin: 0; font-size: var(--text-small); color: #c5cec9; line-height: 1.3; }
 .history-toggle {
   min-height: var(--tap-min);
   padding: 6px 0;

@@ -6,7 +6,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { LOCALE_IDS, capitalize, getLocale, has, setLocale, setStory, t, tn } from './i18n';
 import type { Locale } from './i18n';
-import { afford, answerKey, canFinish, canTurnBack, chooseAction, deskIntro, endingFor, endingText, inspectionReason, knownLine, newRun, observation, options, remindLine, setupOf, shownCheckpoint, supervisorLine, waitActions, waitKey } from './game/engine';
+import { afford, answerKey, canFinish, canTurnBack, chooseAction, deskIntro, endingFor, endingText, inspectionReason, knownLine, newRun, observation, options, remindLine, setupOf, tripTime, shownCheckpoint, supervisorLine, waitActions, waitKey } from './game/engine';
 import { playStep } from './game/play';
 import { explanationsDue, markShown } from './game/explain';
 import type { Explanation } from './game/explain';
@@ -15,7 +15,7 @@ import type { BotStyle } from './game/bots';
 import type { Option, RunSetup } from './game/engine';
 import { INSPECTION_BY_ID } from './game/content/encounters';
 import { PREPARATION_MESSAGE, messagesSoFar, queueBeats } from './game/content/queues';
-import { BULLETINS, CHARACTERS, CHARACTER_IDS, FIRST_RUN, beatDelayMs, packingFor } from './game/content/world';
+import { BULLETINS, CHARACTERS, CHARACTER_IDS, DESTINATIONS, DESTINATION_IDS, FIRST_RUN, beatDelayMs, packingFor } from './game/content/world';
 import { DEFAULT_LEVEL, LEVELS, levelRows, nextLevel, showsLevelList } from './game/content/levels';
 import { browserStore, load, save, startOver } from './game/save';
 import { defaultFile, ownFile, recordRun } from './game/carry';
@@ -28,6 +28,7 @@ import * as sound from './ui/sound';
 import { Portrait } from './ui/art/Portrait';
 import { CheckpointScene } from './ui/art/CheckpointScene';
 import type { SceneState } from './ui/art/CheckpointScene';
+import { RegionMap } from './ui/art/RegionMap';
 import { BorderPost, Desk, EmptyStop, NightBus, PlaneWindow, RoadToBorder, Ward } from './ui/art/JourneyScenes';
 import { CustomsQueueScene, InterviewQueueScene, QueueScene } from './ui/art/QueueScene';
 import { Icon } from './ui/art/icons';
@@ -103,8 +104,8 @@ function Game() {
           savedFile={data.file}
           seed={setup.seed}
           onExit={() => setSetup(null)}
-          onStart={(level, character, loadout, file) => {
-            setData((d) => ({ ...d, run: newRun({ level, character, loadout, bulletin: setup.bulletin, seed: setup.seed, ...(file ? { file } : {}) }) }));
+          onStart={(level, character, loadout, file, destination) => {
+            setData((d) => ({ ...d, run: newRun({ level, character, loadout, bulletin: setup.bulletin, seed: setup.seed, ...(file ? { file } : {}), ...(destination ? { destination } : {}) }) }));
             setSetup(null);
           }}
         />
@@ -274,27 +275,32 @@ export function Title({ saved, onStart, onResume, settings, onSettings, onLocale
 }
 
 // Setup screens, in order. They are presentation state here, not engine phases.
-// Back and Continue walk this list, so a new screen (the destination briefing, 70r.3,
-// goes between traveler and documents) is one more entry and one more case below.
-const SETUP_STEPS = ['level', 'traveler', 'record', 'documents', 'begin'] as const;
+// Back and Continue walk this list. A level with destinations follows the destination note's
+// order: mission and destination, traveler, then the briefing (standing rules and today's
+// bulletin) right before packing.
+const SETUP_STEPS = ['level', 'destination', 'traveler', 'record', 'briefing', 'documents', 'begin'] as const;
 type SetupStep = (typeof SETUP_STEPS)[number];
 
 /**
  * The steps this player walks: the level list only when more than one level is open
- * (showsLevelList), and the traveler's record only in a level that reads one (Level.readsFile).
+ * (showsLevelList), the destination and its briefing only in a level with destinations
+ * (Level.destinations), and the traveler's record only in a level that reads one (Level.readsFile).
  */
 const stepsFor = (levelsFinished: readonly LevelId[], level: LevelId): readonly SetupStep[] =>
-  SETUP_STEPS.filter((s) => (s !== 'level' || showsLevelList(levelsFinished)) && (s !== 'record' || !!LEVELS[level].readsFile));
+  SETUP_STEPS.filter((s) => (s !== 'level' || showsLevelList(levelsFinished))
+    && (s !== 'record' || !!LEVELS[level].readsFile)
+    && ((s !== 'destination' && s !== 'briefing') || !!LEVELS[level].destinations));
 
-/** Starts a run: the level, traveler and packing, and the file a level that reads one opens with. */
-type OnStart = (level: LevelId, c: CharacterId, l: EvidenceId[], file?: CarriedFile) => void;
+/** Starts a run: the level, traveler and packing, the file a level that reads one opens with, and the destination in a level with them. */
+type OnStart = (level: LevelId, c: CharacterId, l: EvidenceId[], file?: CarriedFile, destination?: DestinationId) => void;
 
 /** "Continue to ..." from an ending: the next level, as the traveler who just finished. */
 interface NextLevel { level: LevelId; character: CharacterId }
 
 /**
- * "2 / 4" on a setup screen, counted over the picked level's own screens: the traveler,
- * the record in a level that reads one, packing and Before you cross. The level list
+ * "2 / 5" on a setup screen, counted over the picked level's own screens: the destination and
+ * its briefing in a level with them, the traveler, the record in a level that reads one,
+ * packing and Before you cross. The level list
  * comes before a level is picked, so it is not counted and shows no count, since its
  * total would be Arrival's or Departure's (dap.37: it said "1 / 4" before Departure's "2 / 5").
  */
@@ -320,8 +326,8 @@ function Setup({ bulletin, same, next, endingsSeen, levelsFinished, savedFile, s
   if (same) {
     const level = same.level ?? DEFAULT_LEVEL;
     setStory(level);
-    return <BeginStep level={level} picked={same.loadout} traveler={same.character} bulletin={bulletin}
-      onBegin={() => onStart(level, same.character, same.loadout, same.file)} />;
+    return <BeginStep level={level} destination={same.destination} picked={same.loadout} traveler={same.character} bulletin={bulletin}
+      onBegin={() => onStart(level, same.character, same.loadout, same.file, same.destination)} />;
   }
   return <Picks bulletin={bulletin} next={next} endingsSeen={endingsSeen} levelsFinished={levelsFinished} savedFile={savedFile} seed={seed} onExit={onExit} onStart={onStart} />;
 }
@@ -337,8 +343,8 @@ export function Picks({ bulletin, next, endingsSeen, levelsFinished, savedFile, 
   /** Back from the first step: the title. */
   onExit: () => void;
   onStart: OnStart;
-  /** The screen to open on, and the file picked so far: tests open each screen with it. */
-  opensAt?: { at: SetupStep; file?: CarriedFile };
+  /** The screen to open on, and the file and destination picked so far: tests open each screen with it. */
+  opensAt?: { at: SetupStep; file?: CarriedFile; destination?: DestinationId };
 }) {
   const firstRun = endingsSeen.length === 0 && !next;
   const [level, setLevel] = useState<LevelId>(next?.level ?? DEFAULT_LEVEL);
@@ -350,8 +356,14 @@ export function Picks({ bulletin, next, endingsSeen, levelsFinished, savedFile, 
   setStory(level);
   const [character, setCharacter] = useState<CharacterId | null>(next?.character ?? (firstRun ? FIRST_RUN.character : null));
   const [picked, setPicked] = useState<EvidenceId[]>(firstRun ? [...FIRST_RUN.loadout] : []);
+  // Where the hospital is, picked on the destination step. The first run never picks one, so
+  // the engine plays it to DEFAULT_DESTINATION.
+  const [destination, setDestination] = useState<DestinationId | undefined>(opensAt?.destination);
+  // The destination counts only in a level with destinations, so one picked in Arrival and left
+  // behind on the level list never reaches Departure's packing, briefing or run.
+  const where = steps.includes('destination') ? destination : undefined;
   const move = (delta: number) => setAt(steps[steps.indexOf(at) + delta]);
-  const begin = (c: CharacterId) => onStart(level, c, picked, LEVELS[level].readsFile ? file : undefined);
+  const begin = (c: CharacterId) => onStart(level, c, picked, LEVELS[level].readsFile ? file : undefined, where);
 
   if (firstRun && character) {
     // No traveler screen yet, so packing goes back and forward to the begin screen, and
@@ -363,14 +375,32 @@ export function Picks({ bulletin, next, endingsSeen, levelsFinished, savedFile, 
   }
   if (at === 'level') {
     // The next step comes from the level picked, since only some levels have a record step.
-    return <LevelStep levelsFinished={levelsFinished} onPick={(id) => { setLevel(id); setAt('traveler'); }} />;
+    return <LevelStep levelsFinished={levelsFinished} onPick={(id) => {
+      // A region's own documents stay packed only in a level that goes to that region.
+      const there = LEVELS[id].destinations ? destination : undefined;
+      setPicked((p) => p.filter((e) => packingFor(there).includes(e)));
+      setLevel(id);
+      setAt(stepsFor(levelsFinished, id)[1]);
+    }} />;
+  }
+  if (at === 'destination' || (steps.includes('destination') && !destination)) {
+    return (
+      <DestinationStep initial={destination ?? null} level={level} count={stepCount(steps, 'destination')}
+        onBack={steps[0] === 'destination' ? onExit : () => setAt('level')}
+        onContinue={(d) => {
+          // A region's own documents never stay packed for another region.
+          if (d !== destination) setPicked((p) => p.filter((id) => packingFor(d).includes(id)));
+          setDestination(d);
+          setAt(character && at !== 'destination' ? at : 'traveler');
+        }} />
+    );
   }
   if (at === 'traveler' || !character) {
     return (
       <TravelerStep
         initial={character}
         count={stepCount(steps, 'traveler')}
-        onBack={steps[0] === 'traveler' ? onExit : () => setAt('level')}
+        onBack={steps.indexOf('traveler') === 0 ? onExit : () => move(-1)}
         onContinue={(c) => {
           // A traveler with fewer slots keeps only the first picks that still fit.
           setPicked((p) => p.slice(0, CHARACTERS[c].evidenceSlots));
@@ -389,11 +419,14 @@ export function Picks({ bulletin, next, endingsSeen, levelsFinished, savedFile, 
         onPick={(f) => { setFile(f); setAt('documents'); }} />
     );
   }
+  if (at === 'briefing' && where) {
+    return <BriefingStep count={stepCount(steps, 'briefing')} level={level} destination={where} bulletin={bulletin} onBack={() => move(-1)} onContinue={() => move(1)} />;
+  }
   if (at === 'documents') {
-    return <DocumentsStep count={stepCount(steps, 'documents')} character={character} bulletin={bulletin} picked={picked} setPicked={setPicked} onBack={() => move(-1)} onContinue={() => move(1)} />;
+    return <DocumentsStep count={stepCount(steps, 'documents')} character={character} bulletin={bulletin} destination={where} picked={picked} setPicked={setPicked} onBack={() => move(-1)} onContinue={() => move(1)} />;
   }
   // Change documents is the way to packing, so Back goes one screen further, to the traveler.
-  return <BeginStep count={stepCount(steps, 'begin')} level={level} picked={picked} traveler={character} onBack={() => setAt('traveler')} onChangeDocuments={() => setAt('documents')} onBegin={() => begin(character)} />;
+  return <BeginStep count={stepCount(steps, 'begin')} level={level} destination={where} picked={picked} traveler={character} onBack={() => setAt('traveler')} onChangeDocuments={() => setAt('documents')} onBegin={() => begin(character)} />;
 }
 
 /**
@@ -491,13 +524,128 @@ function StepNav({ onBack, label }: { onBack?: () => void; label?: React.ReactNo
   );
 }
 
+/**
+ * Setup 1 in a level with destinations: the mission line, one painted map of Veyra and the
+ * three regions under it as a radio group, like the traveler cards. A tap selects; only
+ * Continue moves on, and it waits for a pick. Nothing is drawn over the map.
+ */
+export function DestinationStep({ initial, level, count, onBack, onContinue }: {
+  initial: DestinationId | null;
+  level: LevelId;
+  count: string;
+  onBack: () => void;
+  onContinue: (d: DestinationId) => void;
+}) {
+  const [chosen, setChosen] = useState<DestinationId | null>(initial);
+  const cards = useRef<(HTMLButtonElement | null)[]>([]);
+  // Arrow keys move the selection, as in a native radio group.
+  const onKey = (e: React.KeyboardEvent, i: number) => {
+    const delta = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
+    if (!delta) return;
+    e.preventDefault();
+    const next = (i + delta + DESTINATION_IDS.length) % DESTINATION_IDS.length;
+    setChosen(DESTINATION_IDS[next]);
+    cards.current[next]?.focus();
+  };
+  const focusable = chosen ?? DESTINATION_IDS[0];
+  return (
+    <main className="setup setup-step destination-step">
+      <StepNav onBack={onBack} label={<PickOut text={t('ui.progress', { count, name: t('ui.destination') })} part={count} />} />
+      <div className="setup-body">
+        <p className="setup-title">{t('ui.title')}</p>
+        <header className="step-head">
+          <p className="destination-mission">{t(LEVELS[level].goalTitle)}</p>
+          <h2 className="premise">{t('ui.pickDestination')}</h2>
+        </header>
+        <RegionMap />
+        <div className="regions" role="radiogroup" aria-label={t('ui.pickDestination')}>
+          {DESTINATION_IDS.map((id, i) => (
+            <button
+              key={id}
+              ref={(el) => { cards.current[i] = el; }}
+              type="button"
+              role="radio"
+              aria-checked={chosen === id}
+              tabIndex={id === focusable ? 0 : -1}
+              className="region"
+              data-destination={id}
+              onClick={() => setChosen(id)}
+              onKeyDown={(e) => onKey(e, i)}
+            >
+              <span className="region-text">
+                <strong className="region-name">{t(`destination.${id}.name`)}</strong>
+                <span className="region-line">{t(`destination.${id}.why`)}</span>
+              </span>
+              <span className="radio" aria-hidden>{chosen === id && <Icon name="check" />}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="controls">
+        <button className="primary" disabled={!chosen} onClick={() => chosen && onContinue(chosen)}>{t('ui.continue')}</button>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * The destination briefing, right before packing: where the hospital is, the region's two
+ * standing rules under Entry requirements, and today's bulletin in its own block, because
+ * the rules are the same every trip and the bulletin changes. Then the deadline in hours,
+ * with the trip after the border counted in it.
+ */
+export function BriefingStep({ count, level, destination, bulletin, onBack, onContinue }: {
+  count: string;
+  level: LevelId;
+  destination: DestinationId;
+  bulletin: BulletinId;
+  onBack: () => void;
+  onContinue: () => void;
+}) {
+  const d = DESTINATIONS[destination];
+  return (
+    <main className="setup setup-step briefing-step">
+      <StepNav onBack={onBack} label={<PickOut text={t('ui.progress', { count, name: t('ui.briefing') })} part={count} />} />
+      <div className="setup-body">
+        <header className="step-head">
+          <h2 className="on-dark">{t(`destination.${destination}.name`)}</h2>
+          <p className="briefing-town">{t('ui.briefing.hospital', { town: t(d.town) })}</p>
+        </header>
+        <section className="paper briefing-rules" aria-labelledby="briefing-rules">
+          <h3 id="briefing-rules">{t('ui.entryRequirements')}</h3>
+          <ul>{d.requirements.map((r) => <li key={r.id} data-requirement={r.id}>{t(r.briefing)}</li>)}</ul>
+          <p className="briefing-note">{t('ui.entryRequirements.note')}</p>
+        </section>
+        <section className="briefing-bulletin" aria-labelledby="briefing-bulletin">
+          <h3 id="briefing-bulletin" className="on-dark-small">{t('ui.bulletin')}</h3>
+          <Bulletin bulletin={bulletin} />
+          <p className="briefing-note muted-dark">{t('ui.bulletin.note')}</p>
+        </section>
+        <p className="briefing-deadline">{tn('ui.deadline', LEVELS[level].startTime, { travel: tn('ui.hours', d.travel) })}</p>
+      </div>
+      <div className="controls">
+        <button className="primary" onClick={onContinue}>{t('ui.continue')}</button>
+      </div>
+    </main>
+  );
+}
+
+/** The destination's standing rules in one line on the packing screen, so they stay in view while you pack. */
+function RequirementsLine({ destination }: { destination: DestinationId }) {
+  return (
+    <p className="requirements-line" data-requirements={destination}>
+      {t('ui.requirementsLine', { list: DESTINATIONS[destination].requirements.map((r) => t(`${r.briefing}.short`)).join(SEPARATOR) })}
+    </p>
+  );
+}
+
 /** Setup 3. Packing is where hours and scrutiny first matter, so both are explained here. */
 export function DocumentsStep({ count, character, bulletin, destination, picked, setPicked, onBack, onContinue }: {
   /** "3 / 4", or none on the first run. */
   count?: string;
   character: CharacterId;
   bulletin: BulletinId;
-  /** Where the run goes: its rules' documents join the list (packingFor()). None yet, until the briefing picks one (70r.3). */
+  /** Where the run goes: its rules' documents join the list (packingFor()), and its rules show in one line. None on the first run. */
   destination?: DestinationId;
   picked: EvidenceId[];
   setPicked: React.Dispatch<React.SetStateAction<EvidenceId[]>>;
@@ -527,7 +675,8 @@ export function DocumentsStep({ count, character, bulletin, destination, picked,
             <p className="pack-count" aria-live="polite">{t('ui.picked', { picked: picked.length, count: slots })}</p>
           </div>
         </header>
-        {/* The day's rule once, in the bar: a second line under it only repeated it. */}
+        {/* The briefing's standing rules in one line, then the day's rule once, in the bar. */}
+        {destination && <RequirementsLine destination={destination} />}
         <Bulletin bulletin={bulletin} />
         <ul className="cards pick" aria-label={t('ui.prepareDocuments')}>
           {packingFor(destination).map((id) => (
@@ -596,10 +745,12 @@ function useMoreBelow<T extends HTMLElement = HTMLDivElement>() {
  * A same-setup retry has no Back or Change documents, and shows the day's `bulletin`
  * again, since it is the same day.
  */
-export function BeginStep({ count, level, picked, traveler, bulletin, onBack, onChangeDocuments, onBegin }: {
-  /** "4 / 4", the last setup step; none on the first run or a same-setup retry, which walk no steps. */
+export function BeginStep({ count, level, destination, picked, traveler, bulletin, onBack, onChangeDocuments, onBegin }: {
+  /** "5 / 5", the last setup step; none on the first run or a same-setup retry, which walk no steps. */
   count?: string;
   level: LevelId;
+  /** Where the run goes, in a level with destinations: its trip time is the one shown (tripTime()). */
+  destination?: DestinationId;
   picked: EvidenceId[];
   traveler: CharacterId;
   bulletin?: BulletinId;
@@ -625,7 +776,7 @@ export function BeginStep({ count, level, picked, traveler, bulletin, onBack, on
           <p>{t(goal.goalBody)}</p>
           <p className="mission-clock">
             <span>{tn('ui.lastBus', goal.startTime)}</span>
-            <span>{tn('ui.allowTravel', goal.minTripTime)}</span>
+            <span>{tn('ui.allowTravel', tripTime({ level, destination }))}</span>
           </p>
         </section>
         <section className="packed-list begin-traveler">

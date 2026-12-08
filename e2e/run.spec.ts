@@ -10,7 +10,7 @@ import { own, t } from '../src/i18n';
 import { en } from '../src/i18n/en';
 import type { CheckId, RunState, Screen } from '../src/game/types';
 import { CHECKPOINTS } from '../src/game/types';
-import { openReturning, openSaved, pickArrival } from './returning';
+import { continueTraveler, openReturning, openSaved, pickArrival } from './returning';
 
 // One full run on a phone-size screen: title → character → documents → begin → play by
 // always taking the first enabled option → ending card.
@@ -42,7 +42,7 @@ test('plays a full run to an ending at 390x844', async ({ page }) => {
   await expect(page.getByRole('radio').first()).toBeVisible();
   await noHorizontalScroll(page, 'character pick');
   await page.getByRole('radio').first().click();
-  await page.locator('.traveler-step .controls button.primary').click();
+  await continueTraveler(page);
 
   // Documents: pack until Continue enables
   const cont = page.locator('.documents-step .controls button.primary');

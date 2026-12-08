@@ -32,6 +32,7 @@ const OUT = '.agent/screens';
 const SCREENS = [
   'title', 'settings',
   'departure-setup', 'record', 'documents', 'begin',
+  'destination', 'briefing', 'arrival-documents',
   'queue', 'passport', 'customs', 'interview', 'supervisor-check',
   'story-sheet', 'evidence-sheet', 'scrutiny-sheet', 'ending-arrival',
   'departure-checkpoint', 'ending-departure',
@@ -195,6 +196,20 @@ async function shootPair(browser: Browser, url: string, lang: Lang, size: Size, 
   await s.shot('documents', 'main.documents-step');
   await s.tap('begin', 'main.documents-step .controls button.primary');
   await s.shot('begin', 'main.begin-step');
+
+  // Arrival's setup from the same save: the destination step with Orvek picked, its briefing,
+  // and packing with Orvek's rules in one line and its device declaration on the list.
+  await writeSave(page, saveIn(lang, { endingsSeen: ['tooLate'], levelsFinished: ['arrival'], file: SAMPLE_FILES.lena }));
+  await s.tap('destination', 'main.title-screen button.primary');
+  await s.tap('destination', 'main.level-step button.level[data-level="arrival"]');
+  await s.tap('destination', 'main.destination-step button.region[data-destination="north"]');
+  await s.shot('destination', 'main.destination-step');
+  await s.tap('briefing', 'main.destination-step .controls button.primary');
+  await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
+  await s.tap('briefing', 'main.traveler-step .controls button.primary');
+  await s.shot('briefing', 'main.briefing-step');
+  await s.tap('arrival-documents', 'main.briefing-step .controls button.primary');
+  await s.shot('arrival-documents', 'main.documents-step');
 
   // Arrival, from a bot's run saved at each point: the queue, each desk's first card, the
   // supervisor's check, the sheets at the interview desk, then the ending.
