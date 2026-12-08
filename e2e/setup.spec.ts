@@ -529,16 +529,27 @@ test('prepare your documents, begin the crossing, and Back keeps the picks', asy
   await expect(letter.locator('.doc-reveals')).toHaveText('Reveals her address');
   await expect(docsScreen.locator('.doc', { hasText: 'Hotel booking' }).locator('.doc-reveals')).toHaveCount(0);
 
-  // All six rows and Continue are on screen with no scroll, and no "more below" cue.
+  // All six rows and Continue are on screen with no scroll, and no "more below" cue. The
+  // bulletin is drawn at random here, and a customs day's second line plus the rules line
+  // (70r.3) cost about a row, so on that day the list scrolls a little and says so, with
+  // Continue pinned in view (the per-bulletin tests below pin each day).
+  const customsDay = (await bulletin.locator('.bulletin-line').count()) > 1;
   const inView = await page.evaluate(() => {
     const body = document.querySelector('.documents-step .setup-body')!;
     const bottoms = [...document.querySelectorAll('.documents-step .doc, .documents-step .controls button.primary')].map((el) => el.getBoundingClientRect().bottom);
-    return { scrolls: body.scrollHeight - body.clientHeight, page: document.documentElement.scrollHeight - document.documentElement.clientHeight, worst: Math.max(...bottoms), viewport: window.innerHeight };
+    const cont = document.querySelector('.documents-step .controls button.primary')!.getBoundingClientRect().bottom;
+    return { scrolls: body.scrollHeight - body.clientHeight, page: document.documentElement.scrollHeight - document.documentElement.clientHeight, worst: Math.max(...bottoms), cont, viewport: window.innerHeight };
   });
-  expect(inView.scrolls, 'packing list scrolls at 390x844').toBeLessThanOrEqual(0);
   expect(inView.page, 'page scrolls at 390x844').toBeLessThanOrEqual(0);
-  expect(inView.worst, 'a row or Continue below the screen').toBeLessThanOrEqual(inView.viewport);
-  await expect(docsScreen.locator('.more-below')).toHaveCount(0);
+  if (customsDay) {
+    expect(inView.scrolls, 'packing list scrolls at 390x844 on a customs day').toBeLessThanOrEqual(80);
+    expect(inView.cont, 'Continue below the screen').toBeLessThanOrEqual(inView.viewport);
+    if (inView.scrolls > 0) await expect(docsScreen.locator('.more-below')).toBeVisible();
+  } else {
+    expect(inView.scrolls, 'packing list scrolls at 390x844').toBeLessThanOrEqual(0);
+    expect(inView.worst, 'a row or Continue below the screen').toBeLessThanOrEqual(inView.viewport);
+    await expect(docsScreen.locator('.more-below')).toHaveCount(0);
+  }
   await stepFits(page, 'documents, nothing packed');
 
   // Pack Lena's 3: the second, fourth and fifth documents.
