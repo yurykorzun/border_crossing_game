@@ -359,8 +359,11 @@ export function Picks({ bulletin, next, endingsSeen, levelsFinished, savedFile, 
   // Where the hospital is, picked on the destination step. The first run never picks one, so
   // the engine plays it to DEFAULT_DESTINATION.
   const [destination, setDestination] = useState<DestinationId | undefined>(opensAt?.destination);
+  // The destination counts only in a level with destinations, so one picked in Arrival and left
+  // behind on the level list never reaches Departure's packing, briefing or run.
+  const where = steps.includes('destination') ? destination : undefined;
   const move = (delta: number) => setAt(steps[steps.indexOf(at) + delta]);
-  const begin = (c: CharacterId) => onStart(level, c, picked, LEVELS[level].readsFile ? file : undefined, steps.includes('destination') ? destination : undefined);
+  const begin = (c: CharacterId) => onStart(level, c, picked, LEVELS[level].readsFile ? file : undefined, where);
 
   if (firstRun && character) {
     // No traveler screen yet, so packing goes back and forward to the begin screen, and
@@ -372,7 +375,13 @@ export function Picks({ bulletin, next, endingsSeen, levelsFinished, savedFile, 
   }
   if (at === 'level') {
     // The next step comes from the level picked, since only some levels have a record step.
-    return <LevelStep levelsFinished={levelsFinished} onPick={(id) => { setLevel(id); setAt(stepsFor(levelsFinished, id)[1]); }} />;
+    return <LevelStep levelsFinished={levelsFinished} onPick={(id) => {
+      // A region's own documents stay packed only in a level that goes to that region.
+      const there = LEVELS[id].destinations ? destination : undefined;
+      setPicked((p) => p.filter((e) => packingFor(there).includes(e)));
+      setLevel(id);
+      setAt(stepsFor(levelsFinished, id)[1]);
+    }} />;
   }
   if (at === 'destination' || (steps.includes('destination') && !destination)) {
     return (
@@ -410,14 +419,14 @@ export function Picks({ bulletin, next, endingsSeen, levelsFinished, savedFile, 
         onPick={(f) => { setFile(f); setAt('documents'); }} />
     );
   }
-  if (at === 'briefing' && destination) {
-    return <BriefingStep count={stepCount(steps, 'briefing')} level={level} destination={destination} bulletin={bulletin} onBack={() => move(-1)} onContinue={() => move(1)} />;
+  if (at === 'briefing' && where) {
+    return <BriefingStep count={stepCount(steps, 'briefing')} level={level} destination={where} bulletin={bulletin} onBack={() => move(-1)} onContinue={() => move(1)} />;
   }
   if (at === 'documents') {
-    return <DocumentsStep count={stepCount(steps, 'documents')} character={character} bulletin={bulletin} destination={destination} picked={picked} setPicked={setPicked} onBack={() => move(-1)} onContinue={() => move(1)} />;
+    return <DocumentsStep count={stepCount(steps, 'documents')} character={character} bulletin={bulletin} destination={where} picked={picked} setPicked={setPicked} onBack={() => move(-1)} onContinue={() => move(1)} />;
   }
   // Change documents is the way to packing, so Back goes one screen further, to the traveler.
-  return <BeginStep count={stepCount(steps, 'begin')} level={level} destination={destination} picked={picked} traveler={character} onBack={() => setAt('traveler')} onChangeDocuments={() => setAt('documents')} onBegin={() => begin(character)} />;
+  return <BeginStep count={stepCount(steps, 'begin')} level={level} destination={where} picked={picked} traveler={character} onBack={() => setAt('traveler')} onChangeDocuments={() => setAt('documents')} onBegin={() => begin(character)} />;
 }
 
 /**

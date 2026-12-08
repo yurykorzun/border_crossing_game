@@ -267,6 +267,45 @@ for (const locale of ['en', 'ru'] as const) {
 
 // One look on every screen (9xq.6): the main action is the same amber button from the title to
 // the ending, and Back sits in one top-left row on every setup step, whatever the screen holds.
+// Review 70r.3: a destination picked in Arrival and left on the level list must not follow
+// the player into Departure, whose packing and run have no destination.
+test('switching from Arrival to Departure drops Orvek: no rules line, no device declaration, the run starts', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.goto('./');
+  await page.evaluate(([k, v]) => localStorage.setItem(k, v), [SAVE_KEY, JSON.stringify({ ...freshSave(), endingsSeen: ['tooLate'], levelsFinished: ['arrival'], file: SAMPLE_FILES.lena })] as const);
+  await page.reload();
+  await page.locator('.title-screen button.primary').click();
+  await pickArrival(page, 'north');
+  await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
+  await continueTraveler(page);
+  const docsScreen = page.locator('main.documents-step');
+  await docsScreen.locator('.doc', { hasText: en['ev.deviceDeclaration.label'] }).click();
+  await expect(docsScreen.locator('.pack-count')).toHaveText('1 of 3 packed');
+
+  // Back through the briefing, the traveler and the destination to the level list.
+  for (const step of ['documents-step', 'briefing-step', 'traveler-step', 'destination-step']) {
+    await page.locator(`main.${step}`).getByRole('button', { name: 'Back', exact: true }).click();
+  }
+  await page.locator('main.level-step button.level[data-level="departure"]').click();
+  await page.locator('main.traveler-step .controls button.primary').click();
+  await page.locator('main.record-step button.record-continue').click();
+
+  await expect(docsScreen.locator('[data-requirements]')).toHaveCount(0);
+  await expect(docsScreen.locator('.doc')).toHaveCount(PACKABLE.length);
+  await expect(docsScreen.locator('.doc', { hasText: en['ev.deviceDeclaration.label'] })).toHaveCount(0);
+  await expect(docsScreen.locator('.pack-count')).toHaveText('0 of 3 packed');
+  const docs = docsScreen.locator('.doc');
+  for (let i = 0; i < 3; i++) await docs.nth(i).click();
+  await docsScreen.locator('.controls button.primary').click();
+  await page.locator('main.begin-step .controls button.primary').click();
+  await expect(page.locator('main.run')).toBeVisible();
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? '{}').run, SAVE_KEY);
+  expect(saved.level).toBe('departure');
+  expect(saved.destination).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
 test('the main button is one colour on every screen, and Back is in the same top-left place on every setup step', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (err) => errors.push(err.message));
