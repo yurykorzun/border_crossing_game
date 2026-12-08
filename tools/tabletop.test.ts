@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { en } from '../src/i18n/en';
-import { BULLETINS, CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS } from '../src/game/content/world';
+import { BULLETINS, CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, packingFor } from '../src/game/content/world';
 import { ENCOUNTER_BY_ID } from '../src/game/content/encounters';
 import { check, choices, newRun } from '../src/game/engine';
 import type { RunSetup } from '../src/game/engine';
@@ -20,7 +20,8 @@ describe('tabletop cards', () => {
   it('has the starting set: 6 questions, 3 inspections, the 6 documents, 2 travelers, 2 contacts, the bulletins', () => {
     expect(QUESTION_CARDS).toHaveLength(6);
     expect(INSPECTION_CARDS).toHaveLength(3);
-    expect(EVIDENCE_IDS).toHaveLength(6);
+    // The paper game has no destinations, so a region's own documents stay off it (packingFor()).
+    expect(packingFor(undefined)).toHaveLength(6);
     expect(CHARACTER_IDS).toEqual(['lena', 'mark']);
     expect(CONTACT_CARDS).toHaveLength(2);
     expect(tt.cards).toBe(6 + 3 + 6 + 2 + 2 + BULLETINS.length);
@@ -76,7 +77,8 @@ describe('printed costs match the engine', () => {
     for (const character of CHARACTER_IDS) {
       for (const bulletin of BULLETINS) {
         it(`${id}, ${character}, ${bulletin} bulletin`, () => {
-          const setup: RunSetup = { character, loadout: EVIDENCE_IDS.slice(0, CHARACTERS[character].evidenceSlots), bulletin, seed: 1 };
+          // The south: its rules change no answer's cost on these cards, and the paper game prints no region's rules (70r.2).
+          const setup: RunSetup = { character, loadout: EVIDENCE_IDS.slice(0, CHARACTERS[character].evidenceSlots), bulletin, destination: 'south', seed: 1 };
           const s: RunState = {
             ...newRun(setup), checkpoint: CHECKPOINTS.indexOf(card.checkpoint as Checkpoint), slot: 0,
             screen: { kind: 'encounter', id }, seen: [id],

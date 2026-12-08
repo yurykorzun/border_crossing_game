@@ -13,7 +13,7 @@ import type { Option, RunSetup } from './engine';
 import { nextRandom } from './rng';
 import type { Action, ClaimId, EndingId, FactId, Level, LevelId, LevelRule, RunState } from './types';
 import { CHECKPOINTS } from './types';
-import { allSetups, outcomes } from './walk';
+import { allSetups, outcomes, regionalSetups } from './walk';
 
 export type BotStyle = 'honest' | 'liar' | 'cautious' | 'random' | 'situational';
 export const BOT_STYLES: readonly BotStyle[] = ['honest', 'liar', 'cautious', 'random', 'situational'];
@@ -314,13 +314,15 @@ export const PICKING_STYLES: readonly BotStyle[] = BOT_STYLES.filter((x) => x !=
 export const WALK_SEEDS = 10;
 
 /**
- * Every `card.approach` a style in PICKING_STYLES picks, over every walk setup
- * (allSetups()) with seeds 1..seeds. Fed to neverPicked() in src/game/walk.ts.
+ * Every `card.approach` a style in PICKING_STYLES picks, over every setup at the capital
+ * (allSetups()) and every one that packs a region's own document (regionalSetups()), with
+ * seeds 1..seeds. Fed to neverPicked() in src/game/walk.ts.
  */
 export function pickedAnswers(seeds = WALK_SEEDS, styles: readonly BotStyle[] = PICKING_STYLES, level: LevelId = DEFAULT_LEVEL): Set<string> {
   const picked = new Set<string>();
+  const setups = [...SETUPS.get(level)!, ...regionalSetups(level)];
   for (const style of styles)
-    for (const setup of SETUPS.get(level)!)
+    for (const setup of setups)
       for (let seed = 1; seed <= seeds; seed++)
         for (const c of playRun(style, { ...setup, seed }).choices) picked.add(`${c.card}.${c.pick}`);
   return picked;

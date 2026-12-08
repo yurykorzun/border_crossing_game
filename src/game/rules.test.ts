@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { own, t, tn } from '../i18n';
 import { CHALLENGES, CHECKS, CONTRADICTIONS, CORE_CARDS, ENCOUNTERS, INCONSISTENCIES, INSPECTIONS, TESTIMONY, catchKind } from './content/encounters';
-import { CHARACTERS, CONTACTS, EVIDENCE, LAST_HOURS, MISSION_MIN_TIME, OFFICERS } from './content/world';
+import { CHARACTERS, CONTACTS, DESTINATION_IDS, EVIDENCE, LAST_HOURS, MISSION_MIN_TIME, OFFICERS, packingFor } from './content/world';
 import { changeLines, consequence, consequences, SEPARATOR } from './consequence';
 import { FOLLOW_UP_SLOT, cardFor, chooseAction, choices, costsOf, deskIntro, endingFor, factIds, factTier, knows, legalActions, newRun, officerFlags, options, step, waitActions } from './engine';
 import type { Option, RunSetup } from './engine';
@@ -38,7 +38,9 @@ describe('relatives question (i_family)', () => {
 
   it('asks plainly and has exactly three answers: name, deny, ask why', () => {
     expect(t('enc.i_family.q')).toBe('"Do you have any other relatives here?"');
-    expect(card.approaches.map((a) => a.id)).toEqual(['name', 'deny', 'why']);
+    // Plus relationship documents, asked for only in the south (south.contacts, 70r.2).
+    expect(card.approaches.map((a) => a.id)).toEqual(['evidence', 'name', 'deny', 'why']);
+    expect(card.approaches[0].requires).toEqual({ destination: 'south' });
   });
 
   it("reads word for word for Lena, each with its own line", () => {
@@ -473,17 +475,19 @@ describe('contacts confirm only what they know', () => {
 
   it('the photo card has two open answers for every packing, so the deed is never the only way out', () => {
     const photo = ENCOUNTERS.find((e) => e.id === 'p_photo')!;
-    const ids = Object.keys(EVIDENCE) as (keyof typeof EVIDENCE)[];
-    // Every packing (a full set of documents), each bulletin, both travelers.
-    for (let mask = 0; mask < 1 << ids.length; mask++)
-      for (const bulletin of ['customs', 'accommodation', 'records'] as const)
-        for (const character of ['lena', 'mark'] as const) {
-          const loadout = ids.filter((_, i) => mask & (1 << i));
-          if (loadout.length !== CHARACTERS[character].evidenceSlots) continue;
-          const s = at(newRun({ character, loadout, bulletin, seed: 1 }), photo.id);
-          const open = options(s).filter((o) => !o.blocked).map((o) => o.approach.id);
-          expect(open.length, `${character} ${bulletin} ${loadout}`).toBeGreaterThanOrEqual(2);
-        }
+    // Every packing (a full set of documents) for each destination, each bulletin, both travelers.
+    for (const destination of DESTINATION_IDS) {
+      const ids = packingFor(destination);
+      for (let mask = 0; mask < 1 << ids.length; mask++)
+        for (const bulletin of ['customs', 'accommodation', 'records'] as const)
+          for (const character of ['lena', 'mark'] as const) {
+            const loadout = ids.filter((_, i) => mask & (1 << i));
+            if (loadout.length !== CHARACTERS[character].evidenceSlots) continue;
+            const s = at(newRun({ character, loadout, bulletin, destination, seed: 1 }), photo.id);
+            const open = options(s).filter((o) => !o.blocked).map((o) => o.approach.id);
+            expect(open.length, `${destination} ${character} ${bulletin} ${loadout}`).toBeGreaterThanOrEqual(2);
+          }
+    }
   });
 
   it('the records check offers no assist either: nobody vouches away data', () => {

@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { en } from '../src/i18n/en';
-import { BULLETINS, CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, FIRST_RUN } from '../src/game/content/world';
+import { BULLETINS, CHARACTERS, CHARACTER_IDS, FIRST_RUN, packingFor } from '../src/game/content/world';
 import { DEFAULT_LEVEL, LEVELS } from '../src/game/content/levels';
 import { SAMPLE_FILES } from '../src/game/carry';
 import { SAVE_KEY, freshSave } from '../src/game/save';
 import { openReturning, pickArrival } from './returning';
+
+/** The packing list until the briefing picks a destination (70r.3): every document but a region's own (packingFor()). */
+const PACKABLE = packingFor(undefined);
 
 // The three setup screens at 390x844: Choose your traveler, Pack your documents, Begin the crossing.
 // They show once an ending is seen (openReturning); a fresh save skips to Begin as Lena.
@@ -95,7 +98,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 667 }
     await change.click();
     const docsScreen = page.locator('main.documents-step');
     await expect(docsScreen.getByRole('heading', { name: 'Pack your documents' })).toBeVisible();
-    const kept = EVIDENCE_IDS.filter((id) => FIRST_RUN.loadout.includes(id)).map((id) => en[`ev.${id}.label`]);
+    const kept = PACKABLE.filter((id) => FIRST_RUN.loadout.includes(id)).map((id) => en[`ev.${id}.label`]);
     await expect(docsScreen.locator('.doc[aria-pressed="true"] strong')).toHaveText(kept);
     // Swap the deed for the hotel booking, and the check shows the new packing.
     await docsScreen.locator('.doc', { hasText: en['ev.deed.label'] }).click();
@@ -138,7 +141,7 @@ test('one ending seen, one level open: Begin goes straight to the traveler, neve
   // Through to the begin screen: today's mission, 8 hours with a 2-hour trip.
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
   await page.locator('.traveler-step .controls button.primary').click();
-  for (const id of FIRST_RUN.loadout) await page.locator('.doc').nth(EVIDENCE_IDS.indexOf(id)).click();
+  for (const id of FIRST_RUN.loadout) await page.locator('.doc').nth(PACKABLE.indexOf(id)).click();
   await page.locator('.documents-step .controls button.primary').click();
   const mission = page.locator('main.begin-step .mission');
   await expect(mission.locator('h3')).toHaveText(en['mission.title']);
@@ -397,8 +400,8 @@ test('prepare your documents, begin the crossing, and Back keeps the picks', asy
   // Every row: a short name, a topics line, and a Reveals line for a document that
   // puts something on file. No line of label text wraps at 390x844.
   const rows = docsScreen.locator('.doc');
-  await expect(rows).toHaveCount(EVIDENCE_IDS.length);
-  for (const [i, id] of EVIDENCE_IDS.entries()) {
+  await expect(rows).toHaveCount(PACKABLE.length);
+  for (const [i, id] of PACKABLE.entries()) {
     await expect(rows.nth(i).locator('strong')).toHaveText(en[`ev.${id}.label`]);
     await expect(rows.nth(i).locator('.doc-topics')).toHaveCount(1);
     for (const el of [rows.nth(i).locator('strong'), ...(await rows.nth(i).locator('.doc-detail').all())]) {
@@ -429,7 +432,7 @@ test('prepare your documents, begin the crossing, and Back keeps the picks', asy
   await stepFits(page, 'documents, nothing packed');
 
   // Pack Lena's 3: the second, fourth and fifth documents.
-  const chosen = [EVIDENCE_IDS[1], EVIDENCE_IDS[3], EVIDENCE_IDS[4]];
+  const chosen = [PACKABLE[1], PACKABLE[3], PACKABLE[4]];
   const cont = docsScreen.locator('.controls button.primary');
   for (const id of chosen) await docsScreen.locator('.doc', { hasText: en[`ev.${id}.label`] }).click();
   await expect(cont).toBeEnabled();
@@ -480,7 +483,7 @@ test('packing at large text: a "more below" cue until the list is scrolled to th
   await page.getByRole('radio').nth(CHARACTER_IDS.indexOf('lena')).click();
   await page.locator('.traveler-step .controls button.primary').click();
   const docsScreen = page.locator('main.documents-step');
-  await expect(docsScreen.locator('.doc')).toHaveCount(EVIDENCE_IDS.length);
+  await expect(docsScreen.locator('.doc')).toHaveCount(PACKABLE.length);
   await expect(docsScreen.locator('.more-below')).toHaveCount(0);
 
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
@@ -535,8 +538,8 @@ for (const [n, bulletin] of BULLETINS.entries()) {
 
     // Every row: name 17-18 px, topics and Reveals at 16 px, each on its own line.
     const rows = docsScreen.locator('.doc');
-    await expect(rows).toHaveCount(EVIDENCE_IDS.length);
-    for (const [i, id] of EVIDENCE_IDS.entries()) {
+    await expect(rows).toHaveCount(PACKABLE.length);
+    for (const [i, id] of PACKABLE.entries()) {
       const px = (el: import('@playwright/test').Locator) => el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
       const name = await px(rows.nth(i).locator('strong'));
       expect(name, `${id} name size`).toBeGreaterThanOrEqual(17);

@@ -82,6 +82,8 @@ export function buildTabletop(en: Record<string, string>): Tabletop {
     return p.join(', ');
   }
   const when = (c: Cond | undefined) => (c ? ` <i>(${esc(cond(c))})</i>` : '');
+  /** A region's own rule (`destination`, 70r.2). The paper game has no destinations, so it prints none of them. */
+  const regional = (c: Cond | undefined) => c?.destination !== undefined;
 
   /** What one effect costs or establishes, as a printed line. */
   function effect(e: Effect, event?: string): { cost?: string; gives?: string } {
@@ -125,7 +127,7 @@ export function buildTabletop(en: Record<string, string>): Tabletop {
       const costs = [...head]; const gives = [...names];
       // Every hour and scrutiny point printed, with its condition, so a test can hold it to the engine.
       const priced: PrintedCost[] = (prices[`${prefix}.${card}.${v.id}`] = []);
-      for (const e of v.effects) {
+      for (const e of v.effects.filter((x) => !regional(x.when))) {
         const r = effect(e, event);
         if (r.cost) costs.push(esc(r.cost) + when(e.when));
         if (r.gives) gives.push(esc(r.gives) + when(e.when));
@@ -159,10 +161,13 @@ export function buildTabletop(en: Record<string, string>): Tabletop {
     return `<li><div class="al">${esc(label)}</div>${mark}${variants.map((v) => lines(v, variants.length > 1)).join('')}</li>`;
   }
 
-  /** Approaches with the same label are one choice on paper (p_host's two "I haven't decided yet."). */
+  /**
+   * Approaches with the same label are one choice on paper (p_host's two "I haven't decided yet.").
+   * The paper game has no destinations, so an answer only a region offers is left off (regional()).
+   */
   function merged(prefix: string, card: string, approaches: Approach[]): Approach[][] {
     const by = new Map<string, Approach[]>();
-    for (const a of approaches) {
+    for (const a of approaches.filter((x) => !regional(x.requires))) {
       const key = en[`${prefix}.${card}.${a.id}.label`] ?? a.id;
       by.set(key, [...(by.get(key) ?? []), a]);
     }
@@ -195,12 +200,12 @@ export function buildTabletop(en: Record<string, string>): Tabletop {
       <ol>${merged('insp', id, s.approaches).map((g) => approachRow('insp', id, g, undefined, s.topic)).join('')}</ol><div class="id">${id}</div></div>`);
   }
 
-  for (const id of W.EVIDENCE_IDS) {
+  for (const id of W.packingFor(undefined)) {
     const ev = W.EVIDENCE[id];
     cards.push(`<div class="card doc"><div class="kind">${esc(t('tabletop.document'))}</div><div class="qt">${esc(t(`ev.${id}.name`))}</div>
       <p>${esc(t(`ev.${id}.desc`))}</p>
       <div class="cost">${esc(t('tabletop.answers', { topics: ev.topics.map((x) => t(`topic.${x}.helps`)).join(', ') }))}</div>
-      <div class="gives">${ev.onUse.map((e) => { const r = effect(e); return r.gives ? esc(r.gives) + when(e.when) : ''; }).filter(Boolean).join(' · ')}</div>
+      <div class="gives">${ev.onUse.filter((e) => !regional(e.when)).map((e) => { const r = effect(e); return r.gives ? esc(r.gives) + when(e.when) : ''; }).filter(Boolean).join(' · ')}</div>
       ${ev.blockedBy ? `<div class="req">${esc(t('tabletop.notUsable', { cond: cond(ev.blockedBy) }))}</div>` : ''}<div class="id">${id}</div></div>`);
   }
 
@@ -251,7 +256,7 @@ export function buildTabletop(en: Record<string, string>): Tabletop {
   <h2>Set up</h2>
   <ol>
     <li>Pick a traveler card. Put a marker on ${W.START_TIME} on the time track and on the traveler's starting scrutiny.</li>
-    <li>Pack documents: Lena takes ${W.CHARACTERS.lena.evidenceSlots}, Mark ${W.CHARACTERS.mark.evidenceSlots}, of the ${W.EVIDENCE_IDS.length}. Take the medicine token face up.</li>
+    <li>Pack documents: Lena takes ${W.CHARACTERS.lena.evidenceSlots}, Mark ${W.CHARACTERS.mark.evidenceSlots}, of the ${W.packingFor(undefined).length}. Take the medicine token face up.</li>
     <li>Shuffle the ${W.BULLETINS.length} bulletins and turn one over. It holds for the whole crossing.</li>
     <li>Keep a sheet of paper as the record, with three columns: Passport, Customs, Interview. What a desk writes down stays in its column.</li>
   </ol>

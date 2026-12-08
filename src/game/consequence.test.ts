@@ -123,7 +123,8 @@ describe('consequence line', () => {
   it('writes the passport answers from the mockup', () => {
     const line = (approach: string, card?: EvidenceId) => {
       const a = ENCOUNTERS.find((e) => e.id === 'p_purpose')!.approaches.find((x) => x.id === approach)!;
-      const effects = [...(card ? EVIDENCE[card].onUse : []), ...a.effects];
+      // Without the regional lines (`when: { destination }`), which the engine drops elsewhere (resolvedEffects()).
+      const effects = [...(card ? EVIDENCE[card].onUse.filter((e) => !e.when) : []), ...a.effects];
       const c = consequence({ approach: a, blocked: null, card, effects }, `enc.p_purpose.${approach}`, 'cousin');
       return { icon: c.icon, text: c.parts.map(text).join(SEPARATOR) };
     };

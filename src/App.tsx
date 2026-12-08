@@ -15,12 +15,12 @@ import type { BotStyle } from './game/bots';
 import type { Option, RunSetup } from './game/engine';
 import { INSPECTION_BY_ID } from './game/content/encounters';
 import { PREPARATION_MESSAGE, messagesSoFar, queueBeats } from './game/content/queues';
-import { BULLETINS, CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, FIRST_RUN, beatDelayMs } from './game/content/world';
+import { BULLETINS, CHARACTERS, CHARACTER_IDS, FIRST_RUN, beatDelayMs, packingFor } from './game/content/world';
 import { DEFAULT_LEVEL, LEVELS, levelRows, nextLevel, showsLevelList } from './game/content/levels';
 import { browserStore, load, save, startOver } from './game/save';
 import { defaultFile, ownFile, recordRun } from './game/carry';
 import type { SaveData, Settings } from './game/save';
-import type { Action, BulletinId, CarriedFile, CharacterId, EndingId, EvidenceId, LevelId, RunState } from './game/types';
+import type { Action, BulletinId, CarriedFile, CharacterId, DestinationId, EndingId, EvidenceId, LevelId, RunState } from './game/types';
 import { CHECKPOINTS } from './game/types';
 import { ChangeLines, ConsequenceLine, EvidenceContent, officerLabel, ScrutinyContent, SettingsContent, Sheet, StoryContent, StoryRecords, TopStrip, PickOut } from './ui/parts';
 import { SEPARATOR, axisLines, caughtLine, chains, consequences, decisive, endingBody, laterBeat, laterLines, nextActionKey, packDetail, packedList, protectedRow, questionKey, questionVars, recordLines, unlistedHours } from './game/consequence';
@@ -492,11 +492,13 @@ function StepNav({ onBack, label }: { onBack?: () => void; label?: React.ReactNo
 }
 
 /** Setup 3. Packing is where hours and scrutiny first matter, so both are explained here. */
-export function DocumentsStep({ count, character, bulletin, picked, setPicked, onBack, onContinue }: {
+export function DocumentsStep({ count, character, bulletin, destination, picked, setPicked, onBack, onContinue }: {
   /** "3 / 4", or none on the first run. */
   count?: string;
   character: CharacterId;
   bulletin: BulletinId;
+  /** Where the run goes: its rules' documents join the list (packingFor()). None yet, until the briefing picks one (70r.3). */
+  destination?: DestinationId;
   picked: EvidenceId[];
   setPicked: React.Dispatch<React.SetStateAction<EvidenceId[]>>;
   onBack: () => void;
@@ -528,7 +530,7 @@ export function DocumentsStep({ count, character, bulletin, picked, setPicked, o
         {/* The day's rule once, in the bar: a second line under it only repeated it. */}
         <Bulletin bulletin={bulletin} />
         <ul className="cards pick" aria-label={t('ui.prepareDocuments')}>
-          {EVIDENCE_IDS.map((id) => (
+          {packingFor(destination).map((id) => (
             <li key={id}>
               <button className={`doc ${picked.includes(id) ? 'picked' : ''}`} aria-pressed={picked.includes(id)} onClick={() => toggle(id)}>
                 <span className="checkbox" aria-hidden>{picked.includes(id) && <Icon name="check" />}</span>

@@ -8,7 +8,10 @@ export const CHECKPOINTS: readonly Checkpoint[] = ['passport', 'customs', 'inter
 
 export type CharacterId = 'lena' | 'mark';
 export type BackgroundId = 'foreignEmployer' | 'donation' | 'apartment' | 'secondPassport' | 'brotherAtWar' | 'protestPhoto';
-export type EvidenceId = 'hotel' | 'motherLetter' | 'employerLetter' | 'hospitalNote' | 'returnTicket' | 'deed';
+export type EvidenceId =
+  | 'hotel' | 'motherLetter' | 'employerLetter' | 'hospitalNote' | 'returnTicket' | 'deed'
+  /** Packed only on a run to the region whose standing rule asks for them (EvidenceCard.destination). */
+  | 'deviceDeclaration' | 'relationshipDocs';
 export type Topic = 'purpose' | 'accommodation' | 'stay' | 'work' | 'money' | 'medicine' | 'identity' | 'history';
 export type ContactId = 'mother' | 'cousin' | 'brother';
 export type BulletinId = 'customs' | 'accommodation' | 'records';
@@ -472,6 +475,12 @@ export interface EvidenceCard {
   forwards?: Topic[];
   /** Where you stayed, as the document says it when shown for that (Approach.stayed). */
   stayed?: Stayed;
+  /**
+   * Packed only on a run to this destination, whose standing rule asks for it (the device
+   * declaration for Orvek). Every other run leaves it off the packing (packingFor() in
+   * src/game/content/world.ts), so it never takes a slot where nothing reads it.
+   */
+  destination?: DestinationId;
 }
 
 /**

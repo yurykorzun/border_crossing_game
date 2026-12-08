@@ -17,7 +17,7 @@ import { load, save, freshSave } from './save';
 import { nextRandom } from './rng';
 import { allSetups, enforced } from './walk';
 import { SAMPLE_FILES } from './carry';
-import { DESTINATIONS, DESTINATION_IDS, EVIDENCE, HARMLESS_FACTS, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION } from './content/world';
+import { DESTINATIONS, DESTINATION_IDS, EVIDENCE, EVIDENCE_IDS, HARMLESS_FACTS, packingFor, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION } from './content/world';
 import { CHECKS, CONTRADICTIONS, CORE_CARDS, ENCOUNTERS, INCONSISTENCIES, INSPECTIONS } from './content/encounters';
 import type { Action, DestinationId, FactId, FactMap, RunState } from './types';
 
@@ -341,6 +341,67 @@ describe('destinations', () => {
     // Two hours left at the last desk: in time for the capital, too late for Orvek.
     expect(endingFor({ ...to('capital'), time: 2 })).toBe('homeInTime');
     expect(endingFor({ ...to('north'), time: 2 })).toBe('tooLate');
+  });
+
+  // 70r.2: one letter, three regional rules. Shown at "Where will you stay?", it is phoned on to
+  // customs in the capital, stands as her sponsor statement in Orvek, and names the family in the south.
+  const letter: RunSetup = { character: 'lena', loadout: ['motherLetter', 'hotel', 'returnTicket'], bulletin: 'customs', seed: 7 };
+  it.each([
+    ['capital', { familyAddress: ['passport', 'customs'] }, 'enc.p_host.evidence.destination.capital.motherLetter.reaction'],
+    ['north', { familyAddress: ['passport'], hostStatement: ['passport'] }, 'enc.p_host.evidence.destination.north.motherLetter.reaction'],
+    ['south', { familyAddress: ['passport'], relativeNamed: ['passport'] }, 'enc.p_host.evidence.destination.south.motherLetter.reaction'],
+  ] as const)("the mother's letter at Where will you stay? in the %s", (destination, facts, reaction) => {
+    const s = at(to(destination, letter), 'p_host', { slot: 1 });
+    const n = step(s, { type: 'choose', approach: 'evidence', card: 'motherLetter' });
+    expect(n.facts).toEqual(facts);
+    expect(n.reaction?.map((l) => l.key)).toEqual([reaction]);
+    // None of the three costs an hour: the rule changes what the letter tells, not the clock.
+    expect(n.time).toBe(s.time);
+  });
+
+  it('in Orvek a hotel you named means your mother is no sponsor, so the letter stays a plain address', () => {
+    const s = at(to('north', letter), 'p_host', { slot: 1, claims: ['hotelStay'] });
+    expect(step(s, { type: 'choose', approach: 'evidence', card: 'motherLetter' }).facts).toEqual({ familyAddress: ['passport'] });
+  });
+
+  it("the employer letter costs an hour at the capital's employment check only, and the regional documents pack only for their region", () => {
+    const work: RunSetup = { character: 'lena', loadout: ['employerLetter', 'hotel', 'returnTicket'], bulletin: 'customs', seed: 7 };
+    for (const d of DESTINATION_IDS) {
+      const s = at(to(d, work), 'p_employer', { slot: 1, claims: ['shortTrip'] });
+      const n = step(s, { type: 'choose', approach: 'evidence', card: 'employerLetter' });
+      expect(s.time - n.time, d).toBe(d === 'capital' ? 1 : 0);
+      expect(n.reaction?.map((l) => l.key), d).toEqual([d === 'capital' ? 'enc.p_employer.evidence.destination.capital.reaction' : 'enc.p_employer.evidence.reaction']);
+      // The customs cash question reads the letter the same everywhere.
+      const cash = at(to(d, work), 'c_cash', { checkpoint: 1 });
+      expect(step(cash, { type: 'choose', approach: 'evidence', card: 'employerLetter' }).time, d).toBe(cash.time);
+    }
+    expect(packingFor('capital')).toEqual(EVIDENCE_IDS.filter((id) => !EVIDENCE[id].destination));
+    expect(packingFor('north')).toContain('deviceDeclaration');
+    expect(packingFor('north')).not.toContain('relationshipDocs');
+    expect(packingFor('south')).toContain('relationshipDocs');
+    expect(() => newRun({ ...lena, loadout: ['deviceDeclaration', 'hotel', 'motherLetter'], destination: 'south' })).toThrow(/only packed for north/);
+  });
+
+  it('in Orvek the declaration hands the phone back for nothing, and an undeclared phone costs an hour more', () => {
+    const phone = (d: DestinationId, loadout: RunSetup['loadout']) => at(to(d, { character: 'mark', loadout, bulletin: 'customs', seed: 7 }), 'c_phone', { checkpoint: 1 });
+    const declared = phone('north', ['deviceDeclaration', 'hotel', 'motherLetter', 'deed']);
+    const n = step(declared, { type: 'choose', approach: 'evidence', card: 'deviceDeclaration' });
+    expect(n.time).toBe(declared.time);
+    expect(n.reaction?.map((l) => l.key)).toEqual(['enc.c_phone.evidence.reaction']);
+    const hours = (d: DestinationId) => {
+      const s = phone(d, ['hotel', 'motherLetter', 'deed', 'returnTicket']);
+      return s.time - step(s, { type: 'choose', approach: 'unlock' }).time;
+    };
+    expect(hours('north') - hours('capital')).toBe(1);
+    // Only Orvek asks for the declaration.
+    expect(choices(phone('capital', ['hotel', 'motherLetter', 'deed', 'returnTicket'])).map((o) => o.approach.id)).not.toContain('evidence');
+  });
+
+  it('in the south the relationship documents answer the relatives question in place of asking why', () => {
+    const s = at(to('south', { character: 'lena', loadout: ['relationshipDocs', 'hotel', 'motherLetter'], bulletin: 'customs', seed: 7 }), 'i_family', { checkpoint: 2 });
+    expect(choices(s).map((o) => o.approach.id)).toEqual(['evidence', 'name', 'deny']);
+    const n = step(s, { type: 'choose', approach: 'evidence', card: 'relationshipDocs' });
+    expect(n.facts.relativeContact).toEqual(['interview']);
   });
 
   it('lets cards read the destination, and keeps it through the same setup', () => {

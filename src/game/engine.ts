@@ -7,7 +7,7 @@ import type {
 } from './types';
 import { CHECKPOINTS, FACT_IDS } from './types';
 import {
-  BEAT_COUNT, CHARACTERS, DEFAULT_DESTINATION, DESTINATIONS, EVIDENCE, FACT_TIERS, HARMLESS_FACTS, LAST_HOURS, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION, SPOT_CHECK_HOURS, BULLETIN_TOPICS, canConfirm, coversWarning, writesDown,
+  BEAT_COUNT, CHARACTERS, DEFAULT_DESTINATION, DESTINATIONS, EVIDENCE, FACT_TIERS, HARMLESS_FACTS, LAST_HOURS, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION, SPOT_CHECK_HOURS, BULLETIN_TOPICS, canConfirm, coversWarning, packingFor, writesDown,
 } from './content/world';
 import { CHALLENGES, CHALLENGE_PAIRS, CHECKS, CLARIFIED_BY, CORE_CARDS, ENCOUNTERS, ENCOUNTER_BY_ID, INSPECTIONS, INSPECTION_BY_ID, catchKind } from './content/encounters';
 import { DEFAULT_LEVEL, dealsCard, levelOf } from './content/levels';
@@ -109,6 +109,9 @@ export function newRun(setup: RunSetup): RunState {
   const statement = statementOf(setup);
   if (setup.destination && !level.destinations) throw new Error(`${level.id} has no destinations`);
   const destination = level.destinations ? setup.destination ?? DEFAULT_DESTINATION : undefined;
+  // A document kept for one region's rule is not packed for anywhere else (EvidenceCard.destination).
+  const elsewhere = setup.loadout.find((id) => !packingFor(destination).includes(id));
+  if (elsewhere) throw new Error(`${elsewhere} is only packed for ${EVIDENCE[elsewhere].destination}`);
   // Old records the passport desk has at once (Character.onFile).
   const onFile = (ch.onFile ?? []).reduce<FactMap>((m, f) => teach(m, f, desksLearning(setup.bulletin, 'passport')), {});
   return {
@@ -1448,9 +1451,12 @@ export function caught(s: RunState, card: string): { claim: ClaimId; desk: Check
  * "It's just a short trip" is the wrong answer to a hotel booking. Else the
  * day's wording, when the bulletin changes what the answer does
  * (`enc.c_cash.under.bulletin.customs.reaction`: on a customs day the cash is
- * counted anyway). Else the traveler's own wording (own()), else the key itself.
+ * counted anyway). Else the destination's wording, for the document `card` shown when one
+ * has it (`enc.p_host.evidence.destination.north.motherLetter.reaction`: Orvek reads your
+ * mother's letter as a sponsor), else for the answer. Else the traveler's own wording (own()),
+ * else the key itself.
  */
-export function answerKey(s: RunState, approach: string, part: 'label' | 'reaction'): string {
+export function answerKey(s: RunState, approach: string, part: 'label' | 'reaction', card?: EvidenceId): string {
   const sc = s.screen;
   const id = sc.kind === 'encounter' || sc.kind === 'inspection' ? sc.id : '';
   const prefix = sc.kind === 'inspection' ? 'insp' : 'enc';
@@ -1484,8 +1490,12 @@ export function answerKey(s: RunState, approach: string, part: 'label' | 'reacti
   if (filed && has(filed)) return filed;
   const daily = own(`${prefix}.${id}.${approach}.bulletin.${s.bulletin}.${part}`, s.character);
   if (has(daily)) return daily;
-  // The destination's wording, when its standing rule changes what the answer does (DESTINATIONS).
-  const regional = destinationOf(s) && own(`${prefix}.${id}.${approach}.destination.${destinationOf(s)}.${part}`, s.character);
+  // The destination's wording, when its standing rule changes what the answer, or the document
+  // shown with it, does (DESTINATIONS).
+  const to = destinationOf(s);
+  const shown = to && card && own(`${prefix}.${id}.${approach}.destination.${to}.${card}.${part}`, s.character);
+  if (shown && has(shown)) return shown;
+  const regional = to && own(`${prefix}.${id}.${approach}.destination.${to}.${part}`, s.character);
   if (regional && has(regional)) return regional;
   return own(`${prefix}.${id}.${approach}.${part}`, s.character);
 }
@@ -1858,7 +1868,7 @@ function choose(s: RunState, approachId: string, dealer: Dealer, cardId?: Eviden
   const insp = opt.approach.runs && s.screen.kind === 'inspection' ? INSPECTION_BY_ID.get(s.screen.id) : undefined;
   if (insp) n = say(n, Array.from({ length: insp.steps }, (_, i) => ({ key: `insp.${insp.id}.step.${i + 1}` })));
   // A reaction against you says which of three it is, and only a disproof records the claim as disproved.
-  n = say(n, [{ key: answerKey(s, approachId, 'reaction'), vars, ...(reacted ? { kind: reacted.kind } : {}) }]);
+  n = say(n, [{ key: answerKey(s, approachId, 'reaction', opt.card), vars, ...(reacted ? { kind: reacted.kind } : {}) }]);
   if (insp) n = say(n, [{ key: `insp.${insp.id}.result.${inspectionResult(s)}` }]);
   // A place that differs from the entry form: the clerk says she checks it against the form.
   const differs = formDiffers(s, opt.approach, opt.card);
