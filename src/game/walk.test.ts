@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import designDoc from '../../docs/design.md?raw';
-import { ENDING_RANK, allSetups, checkState, fairnessProblems, mergeReports, neverPicked, outcomes, requirementAnswers, walk, walkGroups, walkSetups, warningShares } from './walk';
+import { ENDING_RANK, allSetups, checkState, coverageProblems, fairnessProblems, judged, mergeReports, neverPicked, outcomes, requirementAnswers, walk, walkGroups, walkSetups, warningShares } from './walk';
 import type { WalkReport } from './walk';
 import type { RunSetup } from './engine';
 import { pickedAnswers } from './bots';
 import { legalActions, newRun, step } from './engine';
 import { ENCOUNTERS, INSPECTIONS } from './content/encounters';
-import { BULLETINS, BULLETIN_TOPICS, DESTINATIONS, DESTINATION_IDS } from './content/world';
+import { BULLETINS, BULLETIN_TOPICS, DESTINATIONS, DESTINATION_IDS, EVIDENCE_IDS } from './content/world';
 import { LEVELS, LEVEL_IDS } from './content/levels';
 import { t } from '../i18n';
 import type { RunState } from './types';
@@ -21,7 +21,10 @@ type Threads = { Worker: new (url: URL, options: { workerData: unknown }) => Wor
 const node = (globalThis as unknown as { process: { env: Record<string, string | undefined>; getBuiltinModule(id: string): Threads } }).process;
 const { Worker } = node.getBuiltinModule('node:worker_threads');
 
-/** walk(setups) on a worker thread (walk.worker.mjs). */
+/** The most setups one thread walks: Orvek's 210 then go on 4 threads, the capital's 105 on 2. */
+const WALK_PART = 60;
+
+/** walk(setups, false) on a worker thread (walk.worker.mjs). */
 const walkAside = (setups: RunSetup[]) =>
   new Promise<WalkReport>((done, fail) => {
     const worker = new Worker(new URL('./walk.worker.mjs', import.meta.url), { workerData: setups });
@@ -35,13 +38,15 @@ const walkAside = (setups: RunSetup[]) =>
 // One walk per level shared by every assertion: every character, packing and
 // bulletin, at every destination in Arrival, every player choice and every card the dealer could deal.
 for (const level of LEVEL_IDS) {
-  // Each group of setups the rules tell apart (walkGroups(): in Arrival the North, and the Capital
-  // with the South) walks on its own thread at the same time, because their runs never merge and
-  // one thread for all three took about 135 s while every other test file loads.
+  // Each group of setups the rules tell apart (walkGroups(): in Arrival each of the three
+  // destinations, since 70r.2 named them all) walks on its own thread at the same time, because
+  // their runs never merge and one thread for all three took about 135 s while every other test file loads.
+  // A group over WALK_PART setups is cut in parts (70r.2 doubled Orvek's packings), each walked
+  // unjudged, and the merged report is judged once, since a rule can be met in another part.
   const started = Date.now();
-  const [here, ...aside] = walkGroups(walkSetups(level));
+  const [here, ...aside] = walkGroups(walkSetups(level), WALK_PART);
   const others = aside.map(walkAside);
-  const report = mergeReports([walk(here), ...(await Promise.all(others))]);
+  const report = judged(mergeReports([walk(here, false), ...(await Promise.all(others))]), walkSetups(level));
   const seconds = (Date.now() - started) / 1000;
   const cards = new Set(LEVELS[level].cards);
 
@@ -61,6 +66,15 @@ for (const level of LEVEL_IDS) {
             expect(report.requirements.get(r.id)?.costly, r.id).toBeGreaterThan(0);
           }
         expect(report.problems.filter((p) => p.rule === 'fairness').map((p) => p.detail)).toEqual([]);
+      });
+
+    // 70r.2: the regional documents get shown, and every region's own line gets reached.
+    if (LEVELS[level].destinations)
+      it("shows the regional documents and reaches every region's own wording", () => {
+        expect(report.shown).toEqual(new Set(EVIDENCE_IDS));
+        for (const d of DESTINATION_IDS) expect(report.regional, d).toContain(`enc.p_host.evidence.destination.${d}.motherLetter.reaction`);
+        expect(report.regional).toContain('enc.c_phone.unlock.destination.north.reaction');
+        expect(report.problems.filter((p) => p.rule === 'coverage').map((p) => p.detail)).toEqual([]);
       });
 
     // The time limit is checked only with WALK_ALONE=1, because a shared CI runner took 168 s
@@ -121,7 +135,11 @@ for (const level of LEVEL_IDS) {
     it('offers every approach somewhere', () => {
       const missing: string[] = [];
       for (const card of [...ENCOUNTERS, ...INSPECTIONS].filter((c) => cards.has(c.id)))
-        for (const a of card.approaches) if (!report.offered.get(card.id)?.get(a.id)) missing.push(`${card.id}.${a.id}`);
+        for (const a of card.approaches) {
+          // A region's own answer (70r.2) is offered only in a level with destinations.
+          if (a.requires?.destination && !LEVELS[level].destinations) continue;
+          if (!report.offered.get(card.id)?.get(a.id)) missing.push(`${card.id}.${a.id}`);
+        }
       expect(missing).toEqual([]);
     });
 
@@ -203,6 +221,17 @@ describe('the walker itself', () => {
     expect(fairnessProblems({ setups: [fine], requirements: unseen }, setups)).toEqual(['north.sponsor: p_host is never shown going to north']);
     const free = new Map(requirements).set('north.electronics', { shown: 4, costly: 0 });
     expect(fairnessProblems({ setups: [fine], requirements: free }, setups)).toEqual(['north.electronics: c_phone never offers an answer without a document that costs something']);
+  });
+
+  it('flags a packed document nobody shows and a regional line nobody reaches, only for the destinations walked', () => {
+    const north = walkSetups('arrival').filter((x) => x.destination === 'north' && x.loadout.includes('deviceDeclaration')).slice(0, 1);
+    const shown = new Set(north[0].loadout);
+    const regional = new Set(['enc.p_host.undecided.destination.north.reaction', 'enc.p_host.evidence.destination.north.motherLetter.reaction', 'enc.c_phone.unlock.destination.north.reaction']);
+    expect(coverageProblems({ shown, regional }, north)).toEqual([]);
+    const unshown = new Set([...shown].filter((id) => id !== 'deviceDeclaration'));
+    expect(coverageProblems({ shown: unshown, regional }, north)).toEqual(['deviceDeclaration is packed but never shown']);
+    const unreached = new Set([...regional].filter((k) => !k.startsWith('enc.c_phone')));
+    expect(coverageProblems({ shown, regional: unreached }, north)).toEqual(['enc.c_phone.unlock.destination.north.reaction is never shown']);
   });
 
   it("finds an answer without a document on a standing rule's card, with or without your mother named", () => {

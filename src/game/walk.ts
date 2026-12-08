@@ -24,8 +24,8 @@ import type { Dealer } from './rng';
 import type { Action, BulletinId, CarriedFile, CharacterId, ClaimId, DestinationId, Effect, EndingId, EvidenceId, FactId, LevelId, LogEntry, Requirement, RunState } from './types';
 import { CHECKPOINTS } from './types';
 import {
-  BULLETINS, CHARACTERS, CHARACTER_IDS, CONTACTS, DEFAULT_DESTINATION, DESTINATIONS, DESTINATION_IDS, EVIDENCE, EVIDENCE_IDS, LAST_HOURS, MAX_REQUIREMENTS, MAX_SCRUTINY, OFFICERS,
-  canConfirm, coversWarning,
+  BULLETINS, CHARACTERS, CHARACTER_IDS, CONTACTS, DEFAULT_DESTINATION, DESTINATIONS, DESTINATION_IDS, EVIDENCE, LAST_HOURS, MAX_REQUIREMENTS, MAX_SCRUTINY, OFFICERS,
+  canConfirm, coversWarning, packingFor,
 } from './content/world';
 import { CHECKS, CONTRADICTIONS, ENCOUNTERS, ENCOUNTER_BY_ID, INCONSISTENCIES, INSPECTIONS, INSPECTION_BY_ID, STATEMENTS } from './content/encounters';
 import { queueBeats } from './content/queues';
@@ -56,26 +56,36 @@ const defaultFor = (c: CharacterId): CarriedFile => {
  * A level that reads a file (Level.readsFile) gets the traveler's seeded default file and a
  * played-looking one (SAMPLE_FILES) in a checkerboard over packing and bulletin, so both
  * files meet every packing and every bulletin without doubling the walk. A level with
- * contact statements (Level.statements) gets each of them on every setup. The destinations of one
- * packing and bulletin sit next to each other, so the walk can share a memo between them (rulesSee()).
+ * contact statements (Level.statements) gets each of them on every setup. Each destination packs
+ * from its own list of documents (packingFor()), so its setups come as one block.
  */
 export function allSetups(level: LevelId = DEFAULT_LEVEL, destinations: readonly DestinationId[] = [DEFAULT_DESTINATION]): RunSetup[] {
   const out: RunSetup[] = [];
   const reads = levelOf({ level }).readsFile;
   const statements = levelOf({ level }).statements ?? [undefined];
   const goes = levelOf({ level }).destinations ? destinations : [undefined];
-  for (const character of CHARACTER_IDS as CharacterId[])
-    combinations<EvidenceId>(EVIDENCE_IDS, CHARACTERS[character].evidenceSlots).forEach((loadout, i) =>
-      BULLETINS.forEach((bulletin, j) => goes.forEach((destination) => statements.forEach((statement) => out.push({
-        level, ...(destination ? { destination } : {}), character, loadout, bulletin, seed: 1,
-        ...(reads ? { file: (i + j) % 2 ? SAMPLE_FILES[character] : defaultFor(character) } : {}),
-        ...(statement ? { statement } : {}),
-      })))));
+  // Each destination packs from its own list (packingFor()), so its setups come as one block.
+  for (const destination of goes)
+    for (const character of CHARACTER_IDS as CharacterId[])
+      combinations<EvidenceId>(packingFor(destination), CHARACTERS[character].evidenceSlots).forEach((loadout, i) =>
+        BULLETINS.forEach((bulletin, j) => statements.forEach((statement) => out.push({
+          level, ...(destination ? { destination } : {}), character, loadout, bulletin, seed: 1,
+          ...(reads ? { file: (i + j) % 2 ? SAMPLE_FILES[character] : defaultFor(character) } : {}),
+          ...(statement ? { statement } : {}),
+        }))));
   return out;
 }
 
 /** What the full walk plays in a level: every setup, at every destination the level has. */
 export const walkSetups = (level: LevelId = DEFAULT_LEVEL): RunSetup[] => allSetups(level, DESTINATION_IDS);
+
+/**
+ * The walk setups that pack a region's own document, at that region (EvidenceCard.destination,
+ * 70r.2): what the bots and the description test play beside the capital's (allSetups()), so the
+ * answers only those documents give get played too.
+ */
+export const regionalSetups = (level: LevelId = DEFAULT_LEVEL): RunSetup[] =>
+  walkSetups(level).filter((x) => x.loadout.some((id) => EVIDENCE[id].destination));
 
 /** Worst to best, so a higher rank is a better ending. */
 export const ENDING_RANK: EndingId[] = ['turnedBack', 'tooLate', 'homeAtCost', 'homeInTime'];
@@ -169,6 +179,10 @@ export interface WalkReport {
    * and how many of them offered an answer that needs no document and costs something.
    */
   requirements: Map<string, { shown: number; costly: number }>;
+  /** Documents shown at a desk in some reachable state, so a region's own document nobody can show is a problem (coverageProblems()). */
+  shown: Set<EvidenceId>;
+  /** Regional reaction lines (`<key>.destination.<id>.<part>`) some reachable state showed (coverageProblems()). */
+  regional: Set<string>;
 }
 
 export interface AfterAnswerTally {
@@ -213,12 +227,15 @@ const NAMED_DESTINATIONS: ReadonlySet<DestinationId> = (() => {
 /**
  * How the rules see a destination: its own id when they name it (NAMED_DESTINATIONS), else
  * only its travel time. Runs at two unnamed destinations with the same travel time play the
- * same move for move, so they share one memo and their states merge (the Capital and the South
- * today), which keeps the walk of every destination inside its budget. The standing rules are
- * still judged for each of them (enforced()).
+ * same move for move, so they share one memo and their states merge. Since 70r.2 the rules name
+ * all three of Arrival's destinations, so none share today. The standing rules are still judged
+ * for each of them (enforced()).
  */
 export const rulesSee = (d: DestinationId | undefined): string =>
   !d ? '' : NAMED_DESTINATIONS.has(d) ? d : `travel ${DESTINATIONS[d].travel}`;
+
+/** Setups with the same key play the same runs, so they share one memo in walk(): all but the statement, and the destination as the rules see it. */
+const memoKey = (setup: RunSetup): string => JSON.stringify({ ...setup, statement: 0, destination: rulesSee(destinationOf(setup)) });
 
 /**
  * Fields the merge key leaves out or writes its own way. Left out: the seed and the log move
@@ -724,7 +741,12 @@ export function warningShares(setups: SetupResult[]): WarningShare[] {
   });
 }
 
-export function walk(setups: RunSetup[] = allSetups()): WalkReport {
+/**
+ * Walks `setups`. Then, unless `judge` is false, judges the whole report (judged()). A part of a
+ * level walked on its own thread (walkGroups()) passes false, because a rule's card or a regional
+ * document can show in another part, so only the merged report can be judged.
+ */
+export function walk(setups: RunSetup[] = allSetups(), judge = true): WalkReport {
   const report: WalkReport = {
     states: 0,
     endings: { homeInTime: 0, homeAtCost: 0, tooLate: 0, turnedBack: 0 },
@@ -739,6 +761,8 @@ export function walk(setups: RunSetup[] = allSetups()): WalkReport {
     afterAnswer: { checksOut: 0, settles: 0, bagSearches: 0 },
     queues: { call: 0, callRelative: 0, delay: 0, smooth: 0 },
     requirements: new Map(),
+    shown: new Set(),
+    regional: new Set(),
   };
 
   // key -> [guaranteed rank, best rank, homeInTime chance]; null while that state is being explored.
@@ -748,7 +772,7 @@ export function walk(setups: RunSetup[] = allSetups()): WalkReport {
   // one too. The last few memos stay, so those setups need only be near each other (allSetups()).
   const memos = new Map<string, Map<string, [number, number, number] | null>>();
   for (const setup of setups) {
-    const same = JSON.stringify({ ...setup, statement: 0, destination: rulesSee(destinationOf(setup)) });
+    const same = memoKey(setup);
     const memo = memos.get(same) ?? new Map<string, [number, number, number] | null>();
     if (!memos.has(same)) {
       memos.set(same, memo);
@@ -773,6 +797,8 @@ export function walk(setups: RunSetup[] = allSetups()): WalkReport {
       report.states++;
       for (const d of checkState(s)) problem('state rules', d);
       if (s.screen.kind === 'encounter' || s.screen.kind === 'inspection') report.seenCards.add(s.screen.id);
+      for (const id of s.used) report.shown.add(id);
+      for (const line of s.reaction ?? []) if (line.key.includes('.destination.')) report.regional.add(line.key);
       for (const r of enforced(s)) {
         const tally = report.requirements.get(r.id) ?? { shown: 0, costly: 0 };
         tally.shown++;
@@ -865,26 +891,65 @@ export function walk(setups: RunSetup[] = allSetups()): WalkReport {
     const value = visit(start);
     report.setups.push({ setup, guaranteed: ENDING_RANK[value[0]], best: ENDING_RANK[value[1]], homeChance: value[2] });
   }
-  if (setups.length) {
-    const repro: ReplayRecord = { contentVersion: CONTENT_VERSION, setup: setups[0], moves: [] };
-    for (const d of fairnessProblems(report, setups))
-      if (report.problems.length < 50) report.problems.push({ rule: 'fairness', detail: d, repro });
-  }
+  return judge ? judged(report, setups) : report;
+}
+
+/** `report` with the problems only a whole walk of `setups` can show: fairness and coverage. */
+export function judged(report: WalkReport, setups: readonly RunSetup[]): WalkReport {
+  if (!setups.length) return report;
+  const repro: ReplayRecord = { contentVersion: CONTENT_VERSION, setup: setups[0], moves: [] };
+  for (const d of fairnessProblems(report, setups))
+    if (report.problems.length < 50) report.problems.push({ rule: 'fairness', detail: d, repro });
+  for (const d of coverageProblems(report, setups))
+    if (report.problems.length < 50) report.problems.push({ rule: 'coverage', detail: d, repro });
   return report;
+}
+
+/** Every regional reaction line in the text (`enc.<card>.<answer>.destination.<id>...reaction`), with its destination. */
+const REGIONAL_LINES: readonly { key: string; destination: string }[] = Object.keys(en).flatMap((key) => {
+  const m = /^(?:enc|insp)\..*\.destination\.(\w+)\..*reaction$/.exec(key);
+  return m ? [{ key, destination: m[1] }] : [];
+});
+
+/**
+ * What the walk must reach, once it is done (70r.2): every regional document packed in
+ * `setups` (EvidenceCard.destination) is shown at a desk somewhere, and every regional reaction
+ * line of a destination among them is shown somewhere, so a regional rule that no run can meet
+ * is a problem, not dead text.
+ */
+export function coverageProblems(report: Pick<WalkReport, 'shown' | 'regional'>, setups: readonly RunSetup[]): string[] {
+  const out: string[] = [];
+  const packed = new Set(setups.flatMap((x) => x.loadout).filter((id) => EVIDENCE[id].destination));
+  for (const id of packed) if (!report.shown.has(id)) out.push(`${id} is packed but never shown`);
+  const going = new Set(setups.map((x) => destinationOf(x)));
+  for (const r of REGIONAL_LINES)
+    if (going.has(r.destination as DestinationId) && !report.regional.has(r.key)) out.push(`${r.key} is never shown`);
+  return out;
 }
 
 /**
  * Setups split by how the rules see their destination (rulesSee()): runs in different groups
  * never merge, so each group can be walked on its own, at the same time as the others, and
- * the reports joined with mergeReports(). A level with no destinations is one group.
+ * the reports joined with mergeReports(), then judged(). A level with no destinations is one
+ * group. A group longer than `most` setups is cut into parts of about equal length, never
+ * between two setups that share a memo (walk()), so a part walks as fast as the group would.
  */
-export function walkGroups(setups: RunSetup[]): RunSetup[][] {
+export function walkGroups(setups: RunSetup[], most = Infinity): RunSetup[][] {
   const groups = new Map<string, RunSetup[]>();
   for (const x of setups) {
     const seen = rulesSee(destinationOf(x));
     groups.set(seen, [...(groups.get(seen) ?? []), x]);
   }
-  return [...groups.values()];
+  return [...groups.values()].flatMap((group) => {
+    const size = Math.ceil(group.length / Math.ceil(group.length / most));
+    const parts: RunSetup[][] = [[]];
+    for (const x of group) {
+      const part = parts[parts.length - 1];
+      if (part.length >= size && memoKey(x) !== memoKey(part[part.length - 1])) parts.push([x]);
+      else part.push(x);
+    }
+    return parts;
+  });
 }
 
 /** The reports of walks over separate setups (walkGroups()) as one report. */
@@ -900,6 +965,8 @@ export function mergeReports(reports: WalkReport[]): WalkReport {
     afterAnswer: { ...first.afterAnswer },
     queues: { ...first.queues },
     requirements: new Map([...first.requirements].map(([id, n]) => [id, { ...n }])),
+    shown: new Set(first.shown),
+    regional: new Set(first.regional),
   };
   for (const r of rest) {
     out.states += r.states;
@@ -922,6 +989,8 @@ export function mergeReports(reports: WalkReport[]): WalkReport {
       const mine = out.requirements.get(id) ?? { shown: 0, costly: 0 };
       out.requirements.set(id, { shown: mine.shown + n.shown, costly: mine.costly + n.costly });
     }
+    for (const id of r.shown) out.shown.add(id);
+    for (const k of r.regional) out.regional.add(k);
   }
   return out;
 }

@@ -189,7 +189,9 @@ export const ENCOUNTERS: Encounter[] = [
     // Where you will stay: the clerk puts it on the entry form with your reason.
     id: 'p_host', checkpoint: 'passport', kind: 'routine', topic: 'accommodation',
     approaches: [
-      { id: 'evidence', kind: 'evidence', topic: 'accommodation', effects: [] },
+      // The capital wants accommodation registered (capital.accommodation): a family address
+      // shown here is phoned on to customs, which may ask for the registration (c_host).
+      { id: 'evidence', kind: 'evidence', topic: 'accommodation', effects: [{ send: 'call', facts: ['familyAddress'], when: { destination: 'capital' } }] },
       // Staying with her is what rules the hotel out, not visiting family.
       { id: 'mother', kind: 'contact', contacts: ['mother'], effects: [{ claim: 'familyVisit' }, { claim: 'stayingWithFamily' }, { fact: 'familyAddress' }] },
       // An evasion is free unless something on file makes it odd: her address is right there.
@@ -297,7 +299,9 @@ export const ENCOUNTERS: Encounter[] = [
     when: { background: 'foreignEmployer', claims: ['shortTrip'] },
     issue: { claims: ['shortTrip'] },
     approaches: [
-      { id: 'evidence', kind: 'evidence', topic: 'work', effects: [] },
+      // The capital checks foreign employment (capital.employment): the clerk phones the
+      // company register about the letter too, an hour. Elsewhere she copies the name.
+      { id: 'evidence', kind: 'evidence', topic: 'work', effects: [{ time: -1, when: { destination: 'capital' } }] },
       // The register confirms who pays you. That is a fact; what the clerk reads into a
       // foreign salary stays her suspicion (Officer.readings), never a fact on file.
       // What the register confirmed stays verified, so the interview reads that entry.
@@ -385,10 +389,15 @@ export const ENCOUNTERS: Encounter[] = [
     // so the inspector wants the phone to see where the money goes.
     issue: { any: [{ flagged: true }, { facts: ['employer'] }] },
     approaches: [
+      // Only Orvek asks for a device declaration (north.electronics): its serial number
+      // matches the phone, so he hands it back unsearched.
+      { id: 'evidence', kind: 'evidence', topic: 'history', requires: { destination: 'north' }, effects: [] },
       {
         id: 'unlock', kind: 'verify', check: 'phoneSearch',
         effects: [
           { time: -1 },
+          // In the north an undeclared phone goes to the inspection bench first: an hour.
+          { time: -1, when: { destination: 'north' } },
           { fact: 'phoneSearched' },
           { fact: 'brotherAbroad', when: { background: 'brotherAtWar' } },
           { fact: 'donationRecord', when: { background: 'donation' } },
@@ -406,6 +415,9 @@ export const ENCOUNTERS: Encounter[] = [
     id: 'i_family', checkpoint: 'interview', kind: 'routine', topic: 'history',
     asks: RELATIVE_FACTS,
     approaches: [
+      // Only the south asks to see relationship documents (south.contacts): the officer reads
+      // your relatives off them, so nobody is named or called.
+      { id: 'evidence', kind: 'evidence', topic: 'history', requires: { destination: 'south' }, effects: [] },
       // Each answer says what it is: name the relative, deny them, or ask why.
       // Only the denial records noOtherFamily, because leaving someone out is not a lie.
       {
@@ -431,7 +443,9 @@ export const ENCOUNTERS: Encounter[] = [
           { fact: 'brotherAbroad', when: { bulletin: 'accommodation', character: 'mark' } },
         ],
       },
-      { id: 'why', kind: 'verify', effects: [{ time: -1 }] },
+      // The south posts its reason on the briefing (south.contacts), so there is nothing to ask,
+      // and the card keeps to three answers with the documents in their place.
+      { id: 'why', kind: 'verify', requires: { not: { destination: 'south' } }, effects: [{ time: -1 }] },
     ],
   },
   {

@@ -189,10 +189,12 @@ export function consequence(o: Option, cardKey: string, protectedContact: Contac
  * every topic it answers ("Medicine · Visit purpose"), then, when it puts facts on
  * file, a second line "Reveals <x>" for each. Two lines, so a document that answers
  * two topics still fits each on one line at 390px. The keys, so DocumentsStep in
- * src/App.tsx and setupLines() in src/game/transcript.ts show the same words.
+ * src/App.tsx and setupLines() in src/game/transcript.ts show the same words. Only the
+ * facts it reveals everywhere: a region's own line (the letter as Orvek's sponsor
+ * statement, 70r.2) shows on the answer, where the run's destination is known.
  */
 export function packDetail(id: EvidenceId): string[][] {
-  const facts = EVIDENCE[id].onUse.flatMap((e) => ('fact' in e ? [e.fact] : []));
+  const facts = EVIDENCE[id].onUse.flatMap((e) => ('fact' in e && !e.when ? [e.fact] : []));
   const topics = EVIDENCE[id].topics.map((topic) => `topic.${topic}.helps`);
   return facts.length ? [topics, facts.map((f) => `fact.${f}.reveal`)] : [topics];
 }

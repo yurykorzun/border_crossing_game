@@ -10,7 +10,7 @@ import { answerKey, choices, currentCard, legalActions, newRun, optionFor, optio
 import type { RunSetup } from './engine';
 import { tryStep } from './play';
 import type { CarriedFile, EvidenceId, LevelId, RunState, Topic } from './types';
-import { allSetups } from './walk';
+import { allSetups, regionalSetups } from './walk';
 
 /** How each question reads in a document's description (ev.<id>.desc). */
 const PHRASE: Record<Topic, string> = {
@@ -30,7 +30,7 @@ const named = (id: EvidenceId): Topic[] => {
  */
 function reached(level: LevelId, seeds = 4): RunState[] {
   const out: RunState[] = [];
-  for (const setup of allSetups(level)) for (let seed = 0; seed < seeds; seed++) {
+  for (const setup of [...allSetups(level), ...regionalSetups(level)]) for (let seed = 0; seed < seeds; seed++) {
     let s = newRun({ ...setup, seed });
     let r = seed * 7919 + 1;
     for (let k = 0; k < 200 && !s.ending; k++) {

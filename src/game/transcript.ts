@@ -16,7 +16,7 @@ import { explanationsDue } from './explain';
 import type { BotRun } from './bots';
 import { CHECKS, CONTRADICTIONS, ENCOUNTER_BY_ID, INCONSISTENCIES, INSPECTION_BY_ID } from './content/encounters';
 import { PREPARATION_MESSAGE, messagesSoFar, queueBeats } from './content/queues';
-import { CHARACTERS, CHARACTER_IDS, EVIDENCE_IDS, MAX_SCRUTINY, SCRUTINY_AFTER_INSPECTION, beatDelayMs } from './content/world';
+import { CHARACTERS, CHARACTER_IDS, MAX_SCRUTINY, packingFor, SCRUTINY_AFTER_INSPECTION, beatDelayMs } from './content/world';
 import { LISTED_LEVELS, levelOf, nextLevel } from './content/levels';
 import { SEPARATOR, axisLines, chains, changeText, caughtLine, consequence, consequences, decisive, endingBody, laterLines, nextActionKey, packDetail, packedList, protectedRow, questionKey, questionVars, recordLines, unlistedHours } from './consequence';
 import { afford, answerKey, canFinish, canTurnBack, deskIntro, deskOf, endingText, factIds, factTier, inspectionIssue, inspectionReason, isCalm, knownAt, knownLine, loggedAt, newRun, observation, optionFor, options, remindLine, routinesLeft, shownCheckpoint, speakerOf, supervisorLine, travelOf, waitActions, waitKey } from './engine';
@@ -236,7 +236,7 @@ function setupLines(setup: RunSetup, p: Page, levels: readonly Level[]): void {
   if (has(`bulletin.${setup.bulletin}.also`)) p.add(`bulletin.${setup.bulletin}.also`);
   // The one cue above the list: what officers are doing today. It is read, so it counts.
   p.add(`bulletin.${setup.bulletin}.cue`);
-  for (const id of EVIDENCE_IDS) {
+  for (const id of packingFor(setup.destination)) {
     p.add(`ev.${id}.label`);
     for (const line of packDetail(id)) {
       const parts = line.map((k) => render(() => t(k), k));

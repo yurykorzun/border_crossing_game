@@ -1,5 +1,5 @@
-// Walks one group of setups (walkGroups() in walk.ts) on a worker thread, so walk.test.ts can
-// walk Arrival's destination groups at the same time. Plain Node runs the TypeScript (it strips
+// Walks one part of a level's setups (walkGroups() in walk.ts) on a worker thread, so walk.test.ts
+// can walk the parts at the same time. Plain Node runs the TypeScript (it strips
 // the types, which erasableSyntaxOnly keeps possible); the hook below only adds the `.ts` or
 // `/index.ts` that the source leaves off its relative imports.
 import { register } from 'node:module';
@@ -22,4 +22,5 @@ export async function resolve(specifier, context, next) {
 register(`data:text/javascript,${encodeURIComponent(hook)}`);
 
 const { walk } = await import('./walk.ts');
-parentPort.postMessage(walk(workerData));
+// Unjudged: walk.test.ts judges the merged report (judged() in walk.ts).
+parentPort.postMessage(walk(workerData, false));

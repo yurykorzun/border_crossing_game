@@ -79,6 +79,8 @@ The name, the packing label, then the form after «Показать» (accusativ
 | Hospital note | Справка из больницы | ev.hospitalNote.name | |
 | Return ticket | Обратный билет | ev.returnTicket.name | |
 | Apartment deed | Документы на квартиру | ev.deed.name | |
+| Device declaration | Декларация на устройство | ev.deviceDeclaration.name | таможенная декларация |
+| Relationship documents | Документы о родстве | ev.relationshipDocs.name | справка о родстве |
 | your hotel booking | бронь отеля | ev.hotel.the | |
 | the hospital note | справку из больницы | ev.hospitalNote.the | |
 

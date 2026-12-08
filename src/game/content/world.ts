@@ -167,13 +167,22 @@ export const EVIDENCE: Record<EvidenceId, EvidenceCard> = {
   motherLetter: {
     id: 'motherLetter',
     topics: ['purpose', 'accommodation'],
-    onUse: [{ fact: 'familyAddress' }, { claim: 'familyVisit' }],
+    onUse: [
+      { fact: 'familyAddress' }, { claim: 'familyVisit' },
+      // Each region's rule changes what her invitation does (DESTINATIONS). The capital's is on
+      // the card that asks where you stay (p_host). Orvek needs a sponsor (north.sponsor): the
+      // letter is her word that she hosts you, unless a hotel you named says she does not.
+      { fact: 'hostStatement', when: { destination: 'north', noClaims: ['hotelStay'] } },
+      // The south watches cross-border contacts (south.contacts): the clerk notes the family she names.
+      { fact: 'relativeNamed', when: { destination: 'south' } },
+    ],
     stayed: 'family',
   },
   employerLetter: {
     id: 'employerLetter',
     // Where your cash is from (c_cash), never how much you take out (d_declared has no document answer).
     topics: ['work', 'money'],
+    // The capital checks it against the register where its rule asks (p_employer, capital.employment).
     onUse: [{ fact: 'employer' }],
   },
   hospitalNote: {
@@ -202,9 +211,32 @@ export const EVIDENCE: Record<EvidenceId, EvidenceCard> = {
     forwards: ['identity'],
     stayed: 'family',
   },
+  deviceDeclaration: {
+    id: 'deviceDeclaration',
+    // Your phone and its serial number, stamped as declared: Orvek's electronics rule
+    // (north.electronics). The inspector matches the number instead of searching the phone (c_phone).
+    topics: ['history'],
+    onUse: [],
+    destination: 'north',
+  },
+  relationshipDocs: {
+    id: 'relationshipDocs',
+    // Birth and marriage records that show who your family is: the south's rule on
+    // cross-border contacts (south.contacts). The officer reads your relatives off them (i_family).
+    topics: ['history'],
+    onUse: [{ fact: 'relativeContact' }],
+    destination: 'south',
+  },
 };
 
 export const EVIDENCE_IDS = Object.keys(EVIDENCE) as EvidenceId[];
+
+/**
+ * The documents a run can pack: every one, except those kept for another destination's
+ * standing rule (EvidenceCard.destination). A level without destinations packs none of those.
+ */
+export const packingFor = (destination: DestinationId | undefined): EvidenceId[] =>
+  EVIDENCE_IDS.filter((id) => !EVIDENCE[id].destination || EVIDENCE[id].destination === destination);
 export const BULLETINS: BulletinId[] = ['customs', 'accommodation', 'records'];
 
 /**
@@ -249,8 +281,8 @@ export const DESTINATIONS: Record<DestinationId, Destination> = {
     requirements: [
       // A resident or institution must sponsor a visit to a restricted town: your mother's invitation, or her word on the phone.
       { id: 'north.sponsor', topic: 'accommodation', briefing: 'requirement.north.sponsor', evidence: ['motherLetter'], facts: ['hostStatement'], enforcedBy: 'p_host' },
-      // Foreign electronics must be declared: the phone, shown to the inspector.
-      { id: 'north.electronics', topic: 'history', briefing: 'requirement.north.electronics', evidence: [], facts: ['phoneSearched'], enforcedBy: 'c_phone' },
+      // Foreign electronics must be declared: the device declaration, or the phone searched.
+      { id: 'north.electronics', topic: 'history', briefing: 'requirement.north.electronics', evidence: ['deviceDeclaration'], facts: ['phoneSearched'], enforcedBy: 'c_phone' },
     ],
   },
   south: {
@@ -258,8 +290,8 @@ export const DESTINATIONS: Record<DestinationId, Destination> = {
     town: 'destination.south.town',
     travel: 2,
     requirements: [
-      // Cross-border contacts get scrutiny: relatives on record, named or found.
-      { id: 'south.contacts', topic: 'history', briefing: 'requirement.south.contacts', evidence: [], facts: ['relativeContact', 'brotherAbroad'], enforcedBy: 'i_family' },
+      // Cross-border contacts get scrutiny: relatives on record, shown on paper, named or found.
+      { id: 'south.contacts', topic: 'history', briefing: 'requirement.south.contacts', evidence: ['relationshipDocs'], facts: ['relativeContact', 'brotherAbroad'], enforcedBy: 'i_family' },
       // Some medicines need authorization: the hospital's note, or the prescription on file.
       { id: 'south.medicine', topic: 'medicine', briefing: 'requirement.south.medicine', evidence: ['hospitalNote'], facts: ['fatherCondition'], enforcedBy: 'c_medicine' },
     ],

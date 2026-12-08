@@ -137,6 +137,8 @@ describe('a time cost names what the hours are spent on', () => {
     'enc.p_photo.scan': { always: 1, most: 2 },
     'enc.p_photo.questions': { always: 2, most: 3 },
     'enc.p_secondPassport.handOver': { always: 1, most: 2 },
+    // The capital phones the company register about the letter too (capital.employment, 70r.2).
+    'enc.p_employer.evidence': { always: 0, most: 1 },
     'enc.p_employer.check': { always: 1, most: 1 },
     // No place to stay costs an hour only on the way to Orvek, a restricted town (70r.1).
     'enc.p_host.undecided': { always: 0, most: 1 },
@@ -146,7 +148,8 @@ describe('a time cost names what the hours are spent on', () => {
     'enc.c_host.call': { always: 1, most: 1 },
     // The hotel call where customs has no number for your mother (dap.12): the host call's hour, new.
     'enc.c_host.hotel': { always: 1, most: 1 },
-    'enc.c_phone.unlock': { always: 1, most: 1 },
+    // Orvek inspects undeclared electronics first: one more hour there (70r.2).
+    'enc.c_phone.unlock': { always: 1, most: 2 },
     'enc.c_phone.refuse': { always: 1, most: 1 },
     'enc.i_family.why': { always: 1, most: 1 },
     'enc.i_clarify.clarify': { always: 1, most: 1 },
