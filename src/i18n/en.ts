@@ -30,17 +30,17 @@ export const en: Record<string, string> = {
   'ui.scrutinyHelp.rise': 'Some answers add scrutiny. Their cards show it, for example "+1 scrutiny".',
   'ui.scrutinyHelp.max': 'At Scrutiny {max}/{max}, a supervisor takes you to secondary inspection before you go on. This can happen even at the last desk. With less scrutiny, she checks the one point she names on the way to the last desk. She inspects you only if that point is still open after the desk and your scrutiny is above 0. A point settled on the way stays settled unless a new flag reopens it. After an inspection, scrutiny drops to {after}.',
   // On the way to the last desk (announce() in src/game/engine.ts): the one point the supervisor checks, and what follows.
-  'supervisor.announce.medicine': 'A supervisor checks the prescription. Any scrutiny: secondary inspection.',
-  'supervisor.announce.accommodation': 'A supervisor checks your address here. Any scrutiny: secondary inspection.',
-  'supervisor.announce.purpose': 'A supervisor checks why you came back. Any scrutiny: secondary inspection.',
+  'supervisor.announce.medicine': 'A supervisor checks the prescription. Open with any scrutiny: secondary inspection.',
+  'supervisor.announce.accommodation': 'A supervisor checks your address here. Open with any scrutiny: secondary inspection.',
+  'supervisor.announce.purpose': 'A supervisor checks why you came back. Open with any scrutiny: secondary inspection.',
   // At Scrutiny 3/3 after her point was settled or has nothing left to ask: the point she takes up instead (inspect()).
   'supervisor.instead.medicine': 'Scrutiny 3/3: she checks the prescription instead.',
   'supervisor.instead.accommodation': 'Scrutiny 3/3: she checks your address here instead.',
   'supervisor.instead.purpose': 'Scrutiny 3/3: she checks why you came back instead.',
   // The same point, settled at a desk and reopened by a flag since (pointVerified()): the line names that flag.
-  'supervisor.announce.medicine.reopened': 'A supervisor checks the prescription. New flag: {fact}. Any scrutiny: secondary inspection.',
-  'supervisor.announce.accommodation.reopened': 'A supervisor checks your address here. New flag: {fact}. Any scrutiny: secondary inspection.',
-  'supervisor.announce.purpose.reopened': 'A supervisor checks why you came back. New flag: {fact}. Any scrutiny: secondary inspection.',
+  'supervisor.announce.medicine.reopened': 'A supervisor checks the prescription. New flag: {fact}. Open with any scrutiny: secondary inspection.',
+  'supervisor.announce.accommodation.reopened': 'A supervisor checks your address here. New flag: {fact}. Open with any scrutiny: secondary inspection.',
+  'supervisor.announce.purpose.reopened': 'A supervisor checks why you came back. New flag: {fact}. Open with any scrutiny: secondary inspection.',
   // On a last-desk card once that point is settled (supervisorLine()): she has nothing left to check.
   'supervisor.settled.medicine': 'Supervisor: prescription verified.',
   'supervisor.settled.accommodation': 'Supervisor: address verified.',
@@ -639,7 +639,7 @@ export const en: Record<string, string> = {
   'msg.1.1': 'An officer shows the woman which copy is missing.',
   // Before the cash question (c_cash): the amount you carry, and that it is over the limit.
   'msg.1.cash': 'Declare cash over 10,000, the sign says. You carry 14,000 for the hospital.',
-  'msg.1.5': 'The inspector taps the table. "Bags here."',
+  'msg.1.5': '"Bags on the table, please."',
   'queue.1.go': 'Put your bag on the table',
   'msg.2.after.call': 'Customs just called me about you.',
   'msg.2.after.call.lena': 'Customs called me. They asked about Ilya.',
@@ -1452,8 +1452,8 @@ export const en: Record<string, string> = {
   'departure:ui.line.medicine': 'Lose the box',
   'departure:ui.medicineLost': 'Medicine box lost',
   'departure:ending.line.medicineLost.title': 'The medicine box stays at the border',
-  'departure:supervisor.announce.medicine': 'A supervisor checks the medicine box. Any scrutiny: secondary inspection.',
-  'departure:supervisor.announce.medicine.reopened': 'A supervisor checks the medicine box. New flag: {fact}. Any scrutiny: secondary inspection.',
+  'departure:supervisor.announce.medicine': 'A supervisor checks the medicine box. Open with any scrutiny: secondary inspection.',
+  'departure:supervisor.announce.medicine.reopened': 'A supervisor checks the medicine box. New flag: {fact}. Open with any scrutiny: secondary inspection.',
   'departure:supervisor.instead.medicine': 'Scrutiny 3/3: she checks the medicine box instead.',
   'departure:ui.goal': 'Catch your flight',
   // The packing row for a purpose document, never "came back" (dap.51). It does not say "stayed"
@@ -1505,9 +1505,9 @@ export const en: Record<string, string> = {
   'departure:insp.issue.purpose':'Not verified yet: why you stayed this long.',
   'departure:insp.issue.purpose.verified': 'Already checked: why you stayed this long.',
   'departure:insp.issue.purpose.reopened': 'Reopened: why you stayed this long. New flag: {fact}.',
-  'departure:supervisor.announce.purpose': 'A supervisor checks why you stayed this long. Any scrutiny: secondary inspection.',
+  'departure:supervisor.announce.purpose': 'A supervisor checks why you stayed this long. Open with any scrutiny: secondary inspection.',
   // The two purpose lines #59 added (dap.49), on the way out (dap.53).
-  'departure:supervisor.announce.purpose.reopened': 'A supervisor checks why you stayed this long. New flag: {fact}. Any scrutiny: secondary inspection.',
+  'departure:supervisor.announce.purpose.reopened': 'A supervisor checks why you stayed this long. New flag: {fact}. Open with any scrutiny: secondary inspection.',
   'departure:supervisor.instead.purpose': 'Scrutiny 3/3: she checks why you stayed instead.',
   'departure:supervisor.settled.purpose': 'Supervisor: reason for your stay verified.',
   // The line under a purpose claim, also on Departure's file line for what you said at Arrival.
