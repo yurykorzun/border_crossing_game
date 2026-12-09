@@ -126,6 +126,17 @@ Ending shares across all branches (share of branches, not of players): home in t
 - Rule 9: an inspection happens in 25-33% of runs across all styles, so scrutiny is a real risk without being every run (28.7%).
 - Rule 10: the memorised script (one answer per card, learned from a first pass of every style) gets home in time in at most 80% of runs, so the game is not solved by heart (73.5%, down from 94.0%). The bulletin and the file decide which answer is safe, so a fixed script pays where a player who reads the day would not.
 
+**How alike replays are (`npm run variety`)**
+Each character plays 5 consecutive Arrival runs with the situational bot, seeds 1 to 5. Run i goes to a different destination and bulletin than the run before it (capital, north, south in turn, and the bulletin moves on one more after every third run), and packs the documents that cover most standing rules and the bulletin's warning, a different packing than the run before when one ties. The comparison is in `src/game/variety.ts`. The 6 main decisions are the answers to the six core cards, two per desk, each counted as card plus answer (and the document, when one was shown). Per desk it prints:
+- the differences between every pair of one character's runs;
+- cards whose answer never changes across a character's runs (answered at least twice, always the same);
+- facts and claims put on file at that desk that no later card in any run was dealt for;
+- cards both characters answer the same way in every pair of runs with the same number;
+- the most packed documents, with how often each was shown at that desk;
+- for every answer offered beside another, the share of offers where the bot picked it, flagged over 60%.
+
+It exits 1 and names each pair of one character's runs that differ in fewer than 3 of the 6 main decisions. It only reports for now. On 2026-12-09, 18 of the 20 pairs were too alike, because p_purpose (always the short trip), c_medicine (always declare) and Lena's whole interview never change. The content beads aim at those rows.
+
 **What is not balanced yet**
 The review's target for the memorised script is 60%. Rule 10 is the first of two steps, and the second comes after a playtest. The walk also works out the best ending a player can force in each setup whatever the dealer deals, and today it is "home in time" in 88 of 105 setups and "home, at a cost" in the other 17 (mostly the customs day). The target is situational play: the best answer depends on the moment, no single style wins, and some packings can only guarantee "home, at a cost".
 
