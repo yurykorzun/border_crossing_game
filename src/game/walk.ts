@@ -15,7 +15,7 @@
 
 import {
   DELAY_HOURS, FOLLOW_UP_SLOT, ROLE_ORDER, callInsDue, check, checkEffects, claimsTouched, checkFindings, costsOf, explainEffects, currentCard, deskOf, doomed, endingFor, escalates, factIds, knows, legalActions, newRun, nextDesk, noCost,
-  choices, destinationOf, optionFor, options, roleOf, rolesDealt, routinesLeft, slotCard, topicOf, travelOf, tripTime,
+  choices, destinationOf, optionFor, options, roleOf, rolesDealt, routinesLeft, slotCandidates, topicOf, travelOf, tripTime,
 } from './engine';
 import { consequences } from './consequence';
 import { SAMPLE_FILES, defaultFile } from './carry';
@@ -603,6 +603,29 @@ export function queueLevelLines(s: RunState): string[] {
   return wrong.map((k) => `queue ${s.screen.kind === 'between' ? s.screen.next : ''} in ${s.level} shows ${k}`);
 }
 
+/**
+ * The dealer's shape (bzo.1), stated here on its own rather than through pickForSlot(),
+ * so a change to the engine's ranking shows up as a problem: the card `id` the
+ * follow-up slot dealt in `n` has the first role, in the order consequence, background,
+ * routine, that the run had fewer than two of and that had an eligible card, else the
+ * first role that had one, and no eligible card of that role had a higher priority.
+ * The eligible cards are judged on the file as it was the moment before the deal.
+ */
+export function slotOrder(n: RunState, id: string): string[] {
+  const order: readonly Role[] = ['consequence', 'background', 'routine'];
+  const before: RunState = { ...n, seen: n.seen.filter((x) => x !== id) };
+  const dealtCard = ENCOUNTER_BY_ID.get(id);
+  const role = dealtCard && roleOf(dealtCard);
+  const roles = rolesDealt(before.seen);
+  const left = slotCandidates(before);
+  if (!dealtCard || !role || !left.some((e) => e.id === id)) return [`the follow-up slot dealt ${id}, which was not eligible there`];
+  const has = (r: Role) => left.some((e) => roleOf(e) === r);
+  const wanted = order.find((r) => roles[r] < 2 && has(r)) ?? order.find(has);
+  if (role !== wanted) return [`the follow-up slot dealt ${id} (${role}) where a ${wanted} card was eligible (dealt so far ${JSON.stringify(roles)})`];
+  const higher = left.filter((e) => roleOf(e) === role && (e.priority ?? 0) > (dealtCard.priority ?? 0));
+  return higher.length ? [`the follow-up slot dealt ${id} over ${higher.map((e) => e.id)}, a higher-priority ${role} card`] : [];
+}
+
 /** The rules every move must keep, comparing the state before and after. */
 export function checkMove(s: RunState, n: RunState, action: Action, tally?: AfterAnswerTally, queueTally?: QueueTally): string[] {
   const bad: string[] = [];
@@ -640,14 +663,8 @@ export function checkMove(s: RunState, n: RunState, action: Action, tally?: Afte
   const dealt = (n.screen.kind === 'encounter' || n.screen.kind === 'inspection') && JSON.stringify(n.screen) !== JSON.stringify(s.screen);
   if (dealt && (n.screen.kind === 'inspection' || escalates((n.screen as { id: string }).id)) && (n.streak ?? 0) > 2 && routinesLeft(n).length)
     bad.push(`${(n.screen as { id: string }).id} is escalating card ${n.streak} in a row with ${routinesLeft(n).map((e) => e.id)} still to ask`);
-  // The dealer's shape (bzo.1): a desk's follow-up slot deals the card the role order
-  // ranks first (slotCard()), judged on the file as it was the moment before the deal.
-  if (dealt && n.screen.kind === 'encounter' && n.checkpoint === s.checkpoint && s.slot <= FOLLOW_UP_SLOT && n.slot === FOLLOW_UP_SLOT + 1) {
-    const id = n.screen.id;
-    const before: RunState = { ...n, seen: n.seen.filter((x) => x !== id) };
-    const want = slotCard(before);
-    if (want?.id !== id) bad.push(`the follow-up slot dealt ${id} where the role order picks ${want?.id ?? 'nothing'} (dealt so far ${JSON.stringify(rolesDealt(before.seen))})`);
-  }
+  if (dealt && n.screen.kind === 'encounter' && n.checkpoint === s.checkpoint && s.slot <= FOLLOW_UP_SLOT && n.slot === FOLLOW_UP_SLOT + 1)
+    bad.push(...slotOrder(n, n.screen.id));
   if (n.inspections - s.inspections > 1) bad.push('one move started two inspections');
   if (n.inspections > s.inspections && n.screen.kind !== 'inspection') bad.push('an inspection was counted but not shown');
   if (n.decisions - s.decisions > 1) bad.push('one move counted as two decisions');

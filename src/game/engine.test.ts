@@ -18,7 +18,7 @@ import { CONTENT_VERSION, playStep, replay, tryStep } from './play';
 import type { Move } from './play';
 import { load, save, freshSave } from './save';
 import { nextRandom } from './rng';
-import { allSetups, enforced } from './walk';
+import { allSetups, enforced, slotOrder } from './walk';
 import { SAMPLE_FILES } from './carry';
 import { DESTINATIONS, DESTINATION_IDS, EVIDENCE, EVIDENCE_IDS, HARMLESS_FACTS, packingFor, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION } from './content/world';
 import { CHECKS, CONTRADICTIONS, CORE_CARDS, ENCOUNTERS, INCONSISTENCIES, INSPECTIONS } from './content/encounters';
@@ -90,6 +90,17 @@ describe('the dealer composition (bzo.1)', () => {
     const s = interview({ seen: ['c_shortTrip', 'i_clarify', ...CORE_CARDS.interview] });
     expect(rolesDealt(s.seen).consequence).toBe(2);
     expect(slotCard(s)?.id).toBe('i_brother');
+  });
+
+  it('the walk flags a slot deal that breaks the role order, whatever the engine ranks', () => {
+    const dealt = (id: string, extra: Partial<RunState> = {}): RunState =>
+      interview({ slot: FOLLOW_UP_SLOT + 1, seen: [...CORE_CARDS.interview, id], screen: { kind: 'encounter', id }, ...extra });
+    expect(slotOrder(dealt('i_contradiction'), 'i_contradiction')).toEqual([]);
+    expect(slotOrder(dealt('i_brother'), 'i_brother')).toEqual([expect.stringMatching(/dealt i_brother \(background\) where a consequence card was eligible/)]);
+    // Two consequences dealt: now the brother is right and the contradiction is not.
+    const two = (id: string) => dealt(id, { seen: ['c_shortTrip', 'i_clarify', ...CORE_CARDS.interview, id] });
+    expect(slotOrder(two('i_brother'), 'i_brother')).toEqual([]);
+    expect(slotOrder(two('i_contradiction'), 'i_contradiction')).toEqual([expect.stringMatching(/where a background card was eligible/)]);
   });
 
   it('a queued follow-up comes before the slot card', () => {
