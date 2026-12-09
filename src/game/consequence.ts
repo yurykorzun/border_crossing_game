@@ -462,7 +462,7 @@ export interface ChainLine {
 }
 
 /** The facts and claims a condition needs on file, not the ones it needs absent. */
-function condNeeds(c: Cond | undefined): { facts: FactId[]; claims: ClaimId[] } {
+export function condNeeds(c: Cond | undefined): { facts: FactId[]; claims: ClaimId[] } {
   const facts = [...(c?.facts ?? [])];
   const claims = [...(c?.claims ?? [])];
   for (const x of c?.any ?? []) {
