@@ -447,7 +447,7 @@ test('a Too late ending still lists the exposed mother, with no severity tag', a
   const lines = card.locator('.costs li');
   await expect(lines).toHaveCount(1);
   await expect(lines.nth(0).locator('.cost-title')).toHaveText('The border calls your mother');
-  await expect(lines.nth(0).locator('.cost-line')).toHaveText("She has to leave your father's bedside to answer questions.");
+  await expect(lines.nth(0).locator('.cost-line')).toHaveText("She leaves your father's bedside to answer them.");
   await expect(card).not.toContainText(/on file now|Minor|Serious|Severe/);
   expect(errors).toEqual([]);
 });
@@ -525,8 +525,8 @@ for (const c of endingCases) {
     if (c.beat) {
       // Its own time heading, so "The following morning" stands only over the costs (dap.39).
       await expect(card.locator('.beat-when')).toHaveText(en['later.statement.when']);
-      await expect(card.locator('.beat-line')).toHaveText('A letter asks you to come and explain your statement at Customs.');
-      await expect(card.locator('.beat-reason')).toHaveText('Because Customs wrote down "My savings. It\'s under the limit", and a record says otherwise.');
+      await expect(card.locator('.beat-line')).toHaveText('A letter calls you back to Customs about your statement.');
+      await expect(card.locator('.beat-reason')).toHaveText('Because a record says otherwise about "My savings. It\'s under the limit".');
       // The beat is a line after the crossing's result, which it leaves as it was.
       await expect(card.locator('h1')).toHaveText(en[`ending.${run.ending}.title`]);
     } else await expect(card.locator('.beat')).toHaveCount(0);

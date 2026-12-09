@@ -189,9 +189,9 @@ describe('the last bus, on the answer line', () => {
 
   it('the bag search answers lead with the cost, then what goes on file', () => {
     const s = at('s_bag', 8);
-    expect(line(s, 'wait').map(text).join(SEPARATOR)).toBe('Full search: 3 hours · Cash total recorded');
+    expect(line(s, 'wait').map(text).join(SEPARATOR)).toBe('Full search: 3 hours · Cash recorded');
     // The mother says what calling her shares, and why her word helps end the search.
-    expect(line(s, 'contact').map(text).join(SEPARATOR)).toBe('Phone call: 1 hour · Shares her number · May verify the prescription, ending the search');
+    expect(line(s, 'contact').map(text).join(SEPARATOR)).toBe('Phone call: 1 hour · Shares her number · May vouch, ending the search');
     expect(line(s, 'contact').find((p) => p.kind === 'contact')?.tone).toBe('plain');
   });
 

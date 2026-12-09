@@ -658,7 +658,7 @@ describe('every exposure has a consequence (fsx.3)', () => {
     expect(r.state.time).toBe(after.time - 1);
     expect(r.state.calledIn).toEqual([]);
     expect(r.state.reaction?.map((l) => l.key)).toContain('calledIn.reaction');
-    expect(t('calledIn.reaction', { contact: 'mother' })).toBe('You named your mother earlier. The officer checks that first.');
+    expect(t('calledIn.reaction', { contact: 'mother' })).toBe('You named your mother earlier, so he checks that first.');
     // Once checked, the next card about her costs nothing extra, and she cannot help again.
     const later = at(r.state, 'c_host');
     expect(cost(later, 'evidence').time).toBe(0);

@@ -1143,7 +1143,7 @@ export function Panel({ s, dispatch, reduceWait, explain }: { s: RunState; dispa
         {known.length > 0 && !list && <p className="known" data-known>{known.map((k) => t(k.key, k.vars)).join(' ')}</p>}
         {remind && <p className="known remind" data-remind>{t(remind.key, remind.vars)}</p>}
         <h2 className="question">{question}</h2>
-        {caught && <p className="caught">{t(caught.key, caught.vars)}</p>}
+        {caught && !list && <p className="caught">{t(caught.key, caught.vars)}</p>}
         <Explain ids={explain} />
       </section>
       <div className="controls stack">
