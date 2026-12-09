@@ -2,7 +2,7 @@
 // "Encounter checklist"). The other questions need a person; these four a test
 // can answer for every card, so a new card that breaks one fails npm test.
 //
-// 1. Every related or follow-up card has a reason to appear: a `when`, or a
+// 1. Every background, consequence or follow-up card has a reason to appear: a `when`, or a
 //    check result that queues it.
 // 2. Every answer does something its siblings don't (its kind, effects, check).
 // 3. Every scrutiny or time effect is explained: scrutiny names a reason the
@@ -133,7 +133,7 @@ export function lintContent(content: Content, text: Text): string[] {
 
     // 1. A reason to appear: a condition, an open issue on the file (Encounter.issue), or a check result that queues it.
     const issue = 'issue' in card ? card.issue : undefined;
-    if ((kind === 'related' || kind === 'followup') && !card.when && !issue && !sources(content, card.id).length)
+    if ((kind === 'background' || kind === 'consequence' || kind === 'followup') && !card.when && !issue && !sources(content, card.id).length)
       problems.push(`${card.id}: no reason to appear (a ${kind} card needs a \`when\`, an \`issue\` or a check result that queues it)`);
 
     // 2. Distinct answers.

@@ -50,8 +50,8 @@ describe('each desk asks its two core questions, in order, on every run', () => 
 });
 
 describe('a follow-up is dealt only while its issue is open on the file', () => {
-  it('every related or follow-up card has an issue', () => {
-    for (const e of ENCOUNTERS) if (e.kind === 'related' || e.kind === 'followup') expect(e.issue, e.id).toBeDefined();
+  it('every background, consequence or follow-up card has an issue', () => {
+    for (const e of ENCOUNTERS) if (e.kind !== 'routine') expect(e.issue, e.id).toBeDefined();
   });
 
   it(`over ${SEEDS} Arrival seeds per style, the issue is open on the file the moment its card is dealt`, () => {
@@ -61,7 +61,7 @@ describe('a follow-up is dealt only while its issue is open on the file', () => 
         for (const s of states(style, i)) {
           if (s.reaction || s.screen.kind !== 'encounter') continue;
           const kind = ENCOUNTER_BY_ID.get(s.screen.id)?.kind;
-          if (kind !== 'related' && kind !== 'followup') continue;
+          if (!kind || kind === 'routine') continue;
           dealt++;
           expect(issueOpen(s, s.screen.id), `${style} seed ${i + 1} ${s.screen.id}`).toBe(true);
         }

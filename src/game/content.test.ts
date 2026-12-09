@@ -24,7 +24,7 @@ describe('content lint', () => {
 
   it('a well-formed fixture passes, so the failures below are about the one thing each breaks', () => {
     const ok: Encounter = {
-      id: 'x_ok', checkpoint: 'customs', kind: 'related', when: { facts: ['employer'] },
+      id: 'x_ok', checkpoint: 'customs', kind: 'background', when: { facts: ['employer'] },
       approaches: [
         { id: 'explain', kind: 'say', effects: [{ scrutiny: 1, reason: 'employer' }] },
         { id: 'wait', kind: 'verify', effects: [{ time: -1 }] },
@@ -33,9 +33,9 @@ describe('content lint', () => {
     expect(withCard(ok, { 'enc.x_ok.wait.reaction': 'They check your employer in the register.' })).toEqual([]);
   });
 
-  it('fails a related card with no reason to appear', () => {
+  it('fails a consequence card with no reason to appear', () => {
     const card: Encounter = {
-      id: 'x_why', checkpoint: 'customs', kind: 'related',
+      id: 'x_why', checkpoint: 'customs', kind: 'consequence',
       approaches: [{ id: 'yes', kind: 'say', effects: [{ claim: 'shortTrip' }] }],
     };
     expect(withCard(card)).toEqual([expect.stringMatching(/^x_why: no reason to appear/)]);

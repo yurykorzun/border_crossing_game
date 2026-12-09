@@ -5,7 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { check, choices, costsOf, destinationOf, endingFor, endingText, factIds, legalActions, loggedAt, newRun, noCost, options, setupOf, step, travelOf } from './engine';
+import {
+  FOLLOW_UP_SLOT, check, choices, costsOf, destinationOf, endingFor, endingText, factIds, legalActions, loggedAt, newRun, noCost, options, pickForSlot, roleOf, rolesDealt, setupOf,
+  slotCandidates, slotCard, step, travelOf,
+} from './engine';
 import { playRun, setupFor } from './bots';
 import { StoryContent } from '../ui/parts';
 import { t, tn } from '../i18n';
@@ -19,7 +22,7 @@ import { allSetups, enforced } from './walk';
 import { SAMPLE_FILES } from './carry';
 import { DESTINATIONS, DESTINATION_IDS, EVIDENCE, EVIDENCE_IDS, HARMLESS_FACTS, packingFor, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION } from './content/world';
 import { CHECKS, CONTRADICTIONS, CORE_CARDS, ENCOUNTERS, INCONSISTENCIES, INSPECTIONS } from './content/encounters';
-import type { Action, DestinationId, FactId, FactMap, RunState } from './types';
+import type { Action, DestinationId, Encounter, FactId, FactMap, RunState } from './types';
 
 /** Facts the interview officer knows: the desk most fixtures here are at. */
 const known = (...f: FactId[]): FactMap => Object.fromEntries(f.map((x) => [x, ['interview']]));
@@ -30,6 +33,75 @@ const at = (s: RunState, id: string, extra: Partial<RunState> = {}): RunState =>
 });
 
 const mark: RunSetup = { character: 'mark', loadout: ['deed', 'returnTicket', 'hotel', 'hospitalNote'], bulletin: 'customs', seed: 3 };
+
+describe('the dealer composition (bzo.1)', () => {
+  const card = (id: string, kind: Encounter['kind'], priority?: number): Encounter => ({ id, checkpoint: 'customs', kind, priority, approaches: [] });
+  const routine = card('x_routine', 'routine', 9);
+  const background = card('x_background', 'background', 5);
+  const consequence = card('x_consequence', 'consequence', 0);
+  const none = { routine: 0, background: 0, consequence: 0 };
+
+  it('an eligible consequence card beats an unseen routine one, whatever their priority', () => {
+    expect(pickForSlot([routine, consequence], none)?.id).toBe('x_consequence');
+    expect(pickForSlot([routine, background, consequence], none)?.id).toBe('x_consequence');
+    expect(pickForSlot([routine, background], none)?.id).toBe('x_background');
+  });
+
+  it('falls back in role order once the run has two of a role, and never runs dry while a card is left', () => {
+    const all = [routine, background, consequence];
+    // Two consequences dealt: background next.
+    expect(pickForSlot(all, { routine: 2, background: 0, consequence: 2 })?.id).toBe('x_background');
+    // Consequences and backgrounds full, routine short: routine.
+    expect(pickForSlot(all, { routine: 0, background: 2, consequence: 2 })?.id).toBe('x_routine');
+    // Every role full: the order starts again, consequence first.
+    expect(pickForSlot(all, { routine: 2, background: 2, consequence: 2 })?.id).toBe('x_consequence');
+    // The wanted role has no card: the next role that has one.
+    expect(pickForSlot([routine], none)?.id).toBe('x_routine');
+    expect(pickForSlot([background], { routine: 2, background: 2, consequence: 0 })?.id).toBe('x_background');
+    expect(pickForSlot([], none)).toBeUndefined();
+  });
+
+  it('within a role, the higher priority wins, then content order', () => {
+    const low = card('x_low', 'consequence', 1);
+    const high = card('x_high', 'consequence', 3);
+    const tie = card('x_tie', 'consequence', 3);
+    expect(pickForSlot([low, high, tie], none)?.id).toBe('x_high');
+  });
+
+  it('a follow-up a check queued counts as a consequence, and every real card has a role', () => {
+    expect(roleOf({ kind: 'followup' })).toBe('consequence');
+    expect(rolesDealt(['p_purpose', 'f_lab', 'i_brother', 's_bag'])).toEqual({ routine: 1, background: 1, consequence: 1 });
+    for (const e of ENCOUNTERS) expect(roleOf(e), e.id).toBeDefined();
+  });
+
+  // Mark at the interview after both core cards, with Tom on file and "no family abroad" said.
+  const interview = (extra: Partial<RunState> = {}): RunState => ({
+    ...newRun(mark), checkpoint: 2, slot: FOLLOW_UP_SLOT, seen: [...CORE_CARDS.interview],
+    claims: ['noFamilyAbroad'], facts: known('brotherAbroad'), ...extra,
+  });
+
+  it('the interview slot deals the contradiction (a consequence) before the brother card (background)', () => {
+    expect(slotCandidates(interview()).map((e) => e.id).sort()).toEqual(['i_brother', 'i_contradiction']);
+    expect(slotCard(interview())?.id).toBe('i_contradiction');
+  });
+
+  it('with two consequences already dealt, the same desk falls back to the background card', () => {
+    // c_shortTrip and the clarify challenge are consequences; only c_shortTrip uses a follow-up.
+    const s = interview({ seen: ['c_shortTrip', 'i_clarify', ...CORE_CARDS.interview] });
+    expect(rolesDealt(s.seen).consequence).toBe(2);
+    expect(slotCard(s)?.id).toBe('i_brother');
+  });
+
+  it('a queued follow-up comes before the slot card', () => {
+    const s = at(interview({ seen: [...CORE_CARDS.interview.filter((x) => x !== 'i_family')] }), 'i_family', {
+      pending: ['f_photo'], facts: { ...known('brotherAbroad', 'phoneSearched') },
+    });
+    const r = tryStep(s, { type: 'choose', approach: 'name' });
+    if (!r.ok) throw new Error('naming a relative is an answer on the family card');
+    const next = step({ ...r.state, reaction: null }, { type: 'ack' });
+    expect([r.state.screen, next.screen]).toContainEqual({ kind: 'encounter', id: 'f_photo' });
+  });
+});
 
 describe('the preview matches what happens', () => {
   it('telling about your father at the stay question costs the 2-hour hospital call it shows', () => {

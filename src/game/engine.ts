@@ -3,7 +3,7 @@
 
 import type {
   Action, AnswerLabel, Approach, BulletinId, CarriedClaim, DestinationId, CarriedFile, CharacterId, CheckCase, Checkpoint, ClaimId, Cond, ContactId, Effect, Encounter,
-  CheckId, EndingId, EvidenceId, FactId, FactMap, Inspection, InspectionReason, InspectionResult, LevelId, LogEntry, OnFileTier, QueueMood, ReactionKind, RunState, Screen, ScrutinyReason, SpotFound, Stayed, Topic, WaitAction,
+  CheckId, EndingId, EvidenceId, FactId, FactMap, Inspection, InspectionReason, InspectionResult, LevelId, LogEntry, OnFileTier, QueueMood, ReactionKind, Role, RunState, Screen, ScrutinyReason, SpotFound, Stayed, Topic, WaitAction,
 } from './types';
 import { CHECKPOINTS, FACT_IDS } from './types';
 import {
@@ -1169,7 +1169,7 @@ function eligible(s: RunState, e: Encounter): boolean {
   return !s.seen.includes(e.id) && dealsCard(s, e.id) && check(e.when, s) && check(e.issue, s);
 }
 
-/** Whether the open issue a follow-up or related card is about is still on the file (Encounter.issue). */
+/** Whether the open issue a follow-up, background or consequence card is about is still on the file (Encounter.issue). */
 export const issueOpen = (s: RunState, id: string): boolean => check(ENCOUNTER_BY_ID.get(id)?.issue, s);
 
 /**
@@ -1197,7 +1197,7 @@ export const FOLLOW_UP_SLOT = 2;
 /** A calm card has one answer, so tapping it is not a decision. */
 export const isCalm = (id: string): boolean => !!ENCOUNTER_BY_ID.get(id)?.calm;
 
-/** Related cards, follow-ups and inspections escalate; a routine card is a breather. */
+/** Background and consequence cards, follow-ups and inspections escalate; a routine card is a breather. */
 export const escalates = (id: string): boolean => ENCOUNTER_BY_ID.get(id)?.kind !== 'routine';
 
 function show(s: RunState, id: string): RunState {
@@ -1211,7 +1211,7 @@ export function routinesLeft(s: RunState): Encounter[] {
 }
 
 /**
- * Follow-ups a run deals at most (related and follow-up cards; the challenges come
+ * Follow-ups a run deals at most (background, consequence and follow-up cards; the challenges come
  * on top). A check's own follow-up (its result queued it) may be one more, so a
  * run has 0-3 and what a check found is always asked about.
  */
@@ -1220,7 +1220,7 @@ export const MAX_FOLLOW_UPS = 2;
 /** How many follow-ups this run has dealt so far. */
 export function followUpsDealt(s: RunState): number {
   const challenges: readonly string[] = CHALLENGES;
-  return s.seen.filter((id) => { const k = ENCOUNTER_BY_ID.get(id)?.kind; return (k === 'related' || k === 'followup') && !challenges.includes(id); }).length;
+  return s.seen.filter((id) => { const k = ENCOUNTER_BY_ID.get(id)?.kind; return !!k && k !== 'routine' && !challenges.includes(id); }).length;
 }
 
 /** Checks a run can have run and still be dealt a follow-up that starts one. */
@@ -1231,23 +1231,75 @@ const followUpRoom = (s: RunState, checkFound = false): boolean => followUpsDeal
 /** A queued card that a check's result asked for, not a challenge a spot-check put. */
 const fromCheck = (id: string): boolean => !(CHALLENGES as readonly string[]).includes(id);
 
-/** The best related card left at this desk whose open issue is on the file: the desk's follow-up. */
-function relatedCard(s: RunState): Encounter | undefined {
-  if (!followUpRoom(s)) return undefined;
+/** A card's role in the run's shape (Role). A follow-up a check or spot-check queued is a consequence. */
+export const roleOf = (e: Pick<Encounter, 'kind'>): Role | undefined =>
+  e.kind === 'followup' ? 'consequence' : (ROLE_ORDER as readonly string[]).includes(e.kind) ? e.kind : undefined;
+
+/**
+ * The follow-up slot's order of roles (bzo.1): a consequence of what you said before
+ * a question about your background, before a routine one. Causal relevance beats
+ * novelty, so an eligible consequence card beats an unseen routine card.
+ */
+export const ROLE_ORDER: readonly Role[] = ['consequence', 'background', 'routine'];
+
+/** The shape a run aims at: two cards of each role among the cards it deals (docs/content/matrix.md). */
+export const ROLE_TARGET: Readonly<Record<Role, number>> = { routine: 2, background: 2, consequence: 2 };
+
+/** How many cards of each role this run has dealt (inspections have none). */
+export function rolesDealt(seen: readonly string[]): Record<Role, number> {
+  const out: Record<Role, number> = { routine: 0, background: 0, consequence: 0 };
+  for (const id of seen) {
+    const e = ENCOUNTER_BY_ID.get(id);
+    const role = e && roleOf(e);
+    if (role) out[role]++;
+  }
+  return out;
+}
+
+/**
+ * The card the follow-up slot deals from `candidates`, given the roles dealt so far:
+ * the first role in ROLE_ORDER the run has fewer than ROLE_TARGET of and that has a
+ * card, else (every such role full or empty) the first role in ROLE_ORDER with a card.
+ * Within a role the highest priority wins, then content order. Undefined only when
+ * there is no candidate at all, so the slot never runs dry while a card is left.
+ */
+export function pickForSlot(candidates: readonly Encounter[], dealt: Readonly<Record<Role, number>>): Encounter | undefined {
+  const best = (role: Role) => [...candidates].filter((e) => roleOf(e) === role).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))[0];
+  for (const role of ROLE_ORDER) {
+    const card = dealt[role] < ROLE_TARGET[role] ? best(role) : undefined;
+    if (card) return card;
+  }
+  for (const role of ROLE_ORDER) {
+    const card = best(role);
+    if (card) return card;
+  }
+  return undefined;
+}
+
+/**
+ * The cards the follow-up slot can deal at this desk: background and consequence cards
+ * whose open issue is on the file, and routine cards that are neither this desk's core
+ * cards nor calm (only the breather deals those).
+ */
+export function slotCandidates(s: RunState): Encounter[] {
+  if (!followUpRoom(s)) return [];
   // After two checks (wait screens) a follow-up that could start a third is not
   // dealt, because three waits in one run push it past the play-time ceiling.
   const checked = (s.checkedAt ?? []).length >= MAX_CHECKS_BEFORE_FOLLOW_UP;
   const cp = CHECKPOINTS[s.checkpoint];
-  const related = ENCOUNTERS.filter((e) => e.checkpoint === cp && e.kind === 'related' && eligible(s, e)
+  const core = coreCards(s);
+  return ENCOUNTERS.filter((e) => e.checkpoint === cp && e.kind !== 'followup' && !e.calm && !core.includes(e.id) && eligible(s, e)
     && !(checked && e.approaches.some((a) => a.check)));
-  return related.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))[0];
 }
 
-/** Whether advance() would deal an escalating card next: an inspection, a follow-up, a challenge or a related card. */
+/** The desk's follow-up: the card pickForSlot() takes from slotCandidates(). */
+export const slotCard = (s: RunState): Encounter | undefined => pickForSlot(slotCandidates(s), rolesDealt(s.seen));
+
+/** Whether advance() would deal an escalating card next: an inspection, a follow-up, a challenge or the slot's card. */
 function escalatesNext(s: RunState): boolean {
   if (inspectionDue(s) || s.pending.some((id) => !s.seen.includes(id) && followUpRoom(s, fromCheck(id)))) return true;
   if (coreLeft(s)) return false;
-  if (s.slot <= FOLLOW_UP_SLOT && relatedCard(s)) return true;
+  if (s.slot <= FOLLOW_UP_SLOT && slotCard(s)) return true;
   return !!pendingChallenge(s);
 }
 
@@ -1327,7 +1379,7 @@ function advance(s: RunState, dealer: Dealer, touched: ClaimId[] = []): RunState
     // A follow-up whose issue has closed since it was queued is dropped.
     if (!s.seen.includes(id) && issueOpen(s, id) && followUpRoom(s, fromCheck(id))) return show(s, id);
   }
-  if (!coreLeft(s) && (s.slot > FOLLOW_UP_SLOT || !relatedCard(s))) {
+  if (!coreLeft(s) && (s.slot > FOLLOW_UP_SLOT || !slotCard(s))) {
     if (!(s.spotChecked ?? []).includes(deskOf(s))) return advance(spotCheck(s, dealer, touched), dealer);
     const challenge = pendingChallenge(s);
     if (challenge) return show(s, challenge);
@@ -1624,13 +1676,14 @@ function spotCheck(s: RunState, dealer: Dealer, touched: ClaimId[]): RunState {
 
 /**
  * Deal this desk's next card: its core cards in order, then the follow-up on
- * an open issue (relatedCard()), if there is one. Nothing here is random, so
+ * an open issue (slotCard(), ranked by role), if there is one. Queued follow-ups
+ * never reach here: advance() deals them first. Nothing here is random, so
  * every run asks each desk's core questions in the same order.
  */
 function deal(s: RunState): RunState {
   const core = coreLeft(s);
   if (core) return show({ ...s, slot: s.slot + 1 }, core.id);
-  const follow = relatedCard(s);
+  const follow = slotCard(s);
   if (!follow) throw new Error(`no card left for ${deskOf(s)} slot ${s.slot}`);
   return show({ ...s, slot: FOLLOW_UP_SLOT + 1 }, follow.id);
 }

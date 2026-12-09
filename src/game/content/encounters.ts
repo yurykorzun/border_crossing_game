@@ -1,6 +1,8 @@
 // The encounter decks. Each checkpoint deals its two core cards in a fixed
-// order (CORE_CARDS), then at most one follow-up: the highest-priority related
-// card whose open issue is on the file (see engine.ts deal()).
+// order (CORE_CARDS), then at most one follow-up whose open issue is on the file:
+// a consequence card before a background card before a routine one, until the run
+// has two of that role, then the highest priority (slotCard() in engine.ts). Every
+// card's kind is its role (Role in types.ts); docs/content/matrix.md counts them.
 // Text lives in src/i18n/en.ts: enc.<id>.q, enc.<id>.<approach>.label/.reaction.
 //
 // Rule: every encounter has an approach that needs no card and no contact.
@@ -250,7 +252,7 @@ export const ENCOUNTERS: Encounter[] = [
     // is a registered address: the clerk looks it up and finds your old ID photo
     // on the entry. Or a face scan, or another photo ID. Asked on a records day,
     // once an address is on file: the clerk looks it up in the register.
-    id: 'p_photo', checkpoint: 'passport', kind: 'related', priority: 2, topic: 'identity',
+    id: 'p_photo', checkpoint: 'passport', kind: 'background', priority: 2, topic: 'identity',
     when: { bulletin: 'records' },
     // The address on file is not matched to your face yet. A property deed shown
     // already did that, as the registered owner.
@@ -265,7 +267,7 @@ export const ENCOUNTERS: Encounter[] = [
   },
   {
     // The clerk checks every date: how long you stay. A return ticket settles it.
-    id: 'p_stay', checkpoint: 'passport', kind: 'related', priority: 1, topic: 'stay',
+    id: 'p_stay', checkpoint: 'passport', kind: 'background', priority: 1, topic: 'stay',
     // A reason for the trip is on the form with no date out. A return ticket or
     // the hotel booking closes it: both have a date out on them, so a booking
     // shown for where you stay has already answered how long.
@@ -292,7 +294,7 @@ export const ENCOUNTERS: Encounter[] = [
   {
     // At the photo's priority and listed after it: on a records day the clerk first matches
     // your face to an address on file (p_photo), which a deed answers, then asks about the passports.
-    id: 'p_secondPassport', checkpoint: 'passport', kind: 'related', priority: 2, topic: 'identity',
+    id: 'p_secondPassport', checkpoint: 'passport', kind: 'background', priority: 2, topic: 'identity',
     // Only on a records day, when the clerk reads the old exit records closely.
     // Dealt every day, it made Mark's longest runs go over 8 minutes (rwf.15).
     when: { background: 'secondPassport', bulletin: 'records' },
@@ -314,7 +316,7 @@ export const ENCOUNTERS: Encounter[] = [
     // sister has already told the border how long you stay (STATEMENTS), and the
     // known-facts line says so. Neither answer costs anything here: the price is the
     // contradiction, if your answer disagrees with hers.
-    id: 'p_days', checkpoint: 'passport', kind: 'related', priority: 2, topic: 'stay',
+    id: 'p_days', checkpoint: 'passport', kind: 'background', priority: 2, topic: 'stay',
     // Open while her statement is on file, which is the whole of The funeral.
     issue: { any: [{ facts: ['sisterSaysDays'] }, { facts: ['sisterSaysWeeks'] }] },
     approaches: [
@@ -323,7 +325,7 @@ export const ENCOUNTERS: Encounter[] = [
     ],
   },
   {
-    id: 'p_employer', checkpoint: 'passport', kind: 'related', priority: 2, topic: 'work',
+    id: 'p_employer', checkpoint: 'passport', kind: 'background', priority: 2, topic: 'work',
     // A short trip home on a foreign salary: the clerk wants to know who pays.
     // No perk here: the clerk wants paper or the register, not an explanation,
     // so Lena's plain answer is kept for the interview (i_employer).
@@ -382,7 +384,7 @@ export const ENCOUNTERS: Encounter[] = [
   },
   {
     // The bag shows it: a short trip home, with a pensioner's prescription.
-    id: 'c_shortTrip', checkpoint: 'customs', kind: 'related', priority: 3, topic: 'purpose',
+    id: 'c_shortTrip', checkpoint: 'customs', kind: 'consequence', priority: 3, topic: 'purpose',
     when: { claims: ['shortTrip'] },
     issue: { claims: ['shortTrip'] },
     approaches: [
@@ -398,7 +400,7 @@ export const ENCOUNTERS: Encounter[] = [
     ],
   },
   {
-    id: 'c_host', checkpoint: 'customs', kind: 'related', priority: 2, topic: 'accommodation',
+    id: 'c_host', checkpoint: 'customs', kind: 'consequence', priority: 2, topic: 'accommodation',
     // An address on file, or a day when every host is phoned.
     when: { any: [{ facts: ['familyAddress'] }, { bulletin: 'accommodation' }] },
     // Where you stay is on the file: her address, or what you told the clerk.
@@ -415,7 +417,7 @@ export const ENCOUNTERS: Encounter[] = [
     ],
   },
   {
-    id: 'c_phone', checkpoint: 'customs', kind: 'related', priority: 1, topic: 'history',
+    id: 'c_phone', checkpoint: 'customs', kind: 'background', priority: 1, topic: 'history',
     when: { any: [{ background: 'protestPhoto' }, { background: 'donation' }] },
     // Something on your file is flagged, or a salary from abroad is on file here,
     // so the inspector wants the phone to see where the money goes. On the way to Orvek
@@ -496,7 +498,7 @@ export const ENCOUNTERS: Encounter[] = [
     // Inconsistency: something on file makes a claim look odd. Cheaper than a
     // disproof, never free: the new story is checked (time), a document settles
     // it, or it stays unexplained (scrutiny).
-    id: 'i_clarify', checkpoint: 'interview', kind: 'related', priority: 3, topic: 'purpose',
+    id: 'i_clarify', checkpoint: 'interview', kind: 'consequence', priority: 3, topic: 'purpose',
     when: anyPair(INCONSISTENCIES),
     issue: anyPair(INCONSISTENCIES),
     approaches: [
@@ -507,7 +509,7 @@ export const ENCOUNTERS: Encounter[] = [
   },
   {
     // Disproof: something on file says the opposite of a claim. Expensive.
-    id: 'i_contradiction', checkpoint: 'interview', kind: 'related', priority: 4, topic: 'history',
+    id: 'i_contradiction', checkpoint: 'interview', kind: 'consequence', priority: 4, topic: 'history',
     when: anyPair(CONTRADICTIONS),
     issue: anyPair(CONTRADICTIONS),
     approaches: [
@@ -533,7 +535,7 @@ export const ENCOUNTERS: Encounter[] = [
     ],
   },
   {
-    id: 'i_brother', checkpoint: 'interview', kind: 'related', priority: 2, topic: 'history',
+    id: 'i_brother', checkpoint: 'interview', kind: 'background', priority: 2, topic: 'history',
     when: { facts: ['brotherAbroad'] },
     issue: { facts: ['brotherAbroad'] },
     asks: ['brotherAbroad'],
@@ -649,7 +651,7 @@ export const ENCOUNTERS: Encounter[] = [
     // three nights on a hotel booking, no date at all, or the stand-in form of a
     // standalone run. You leave after twelve days. A longer stay is asked about,
     // never proof of a lie: no answer here ends the run.
-    id: 'd_stay', checkpoint: 'passport', kind: 'related', priority: 1, topic: 'stay',
+    id: 'd_stay', checkpoint: 'passport', kind: 'background', priority: 1, topic: 'stay',
     issue: { any: [{ claims: ['familyVisit'] }, { claims: ['shortTrip'] }, { claims: ['stayingWithFamily'] }, { claims: ['hotelStay'] }] },
     approaches: [
       { id: 'evidence', kind: 'evidence', topic: 'stay', effects: [] },
@@ -666,7 +668,7 @@ export const ENCOUNTERS: Encounter[] = [
   {
     // A claim your last crossing showed false is on the entry record, so the exit desk
     // can hold your passport for a review. Never dealt from a file with no disproved claim.
-    id: 'd_hold', checkpoint: 'passport', kind: 'related', priority: 5, topic: 'history',
+    id: 'd_hold', checkpoint: 'passport', kind: 'consequence', priority: 5, topic: 'history',
     when: { facts: ['entryRecord'], fileDisproved: true },
     issue: { fileDisproved: true },
     approaches: [
