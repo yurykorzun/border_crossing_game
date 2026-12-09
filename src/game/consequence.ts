@@ -47,7 +47,7 @@ const KEEP: PartKind[] = ['medicine', 'miss', 'travel', 'contact', 'scrutiny', '
 /**
  * Reading order on the line: the cost most likely to change the decision first (the
  * bus, time, the medicine, scrutiny, a check), then what goes on file and what it may
- * gain: "Full search: 3 hours · Cash total recorded".
+ * gain: "Full search: 3 hours · Cash recorded".
  */
 const ORDER: PartKind[] = ['miss', 'time', 'travel', 'medicine', 'scrutiny', 'check', 'card', 'contact', 'vouch', 'fact', 'claim', 'withdraw', 'perk', 'free', 'blocked'];
 
@@ -254,18 +254,25 @@ export function changeLines(events: GameEvent[], protectedContact: ContactId): C
       const desk = named.has(e.id) ? undefined : passed.get(e.id);
       named.add(e.id);
       const last = out[out.length - 1];
-      if (!desk && last?.key === `change.onFile.${e.tier}`) out[out.length - 1] = { ...last, also: [...(last.also ?? []), { key: 'change.alsoFact', vars: { fact: e.id } }] };
+      // Facts passed on to the same desk share a line too: "Noted, passed to Customs: A. B."
+      const joins = desk ? last?.key === `change.onFile.${e.tier}.sent` && last.vars?.desk === desk : last?.key === `change.onFile.${e.tier}`;
+      if (joins) out[out.length - 1] = { ...last, also: [...(last.also ?? []), { key: 'change.alsoFact', vars: { fact: e.id } }] };
       else out.push(desk
         ? { key: `change.onFile.${e.tier}.sent`, vars: { fact: e.id, desk }, tone: 'plain' }
         : { key: `change.onFile.${e.tier}`, vars: { fact: e.id }, tone: 'plain' });
     }
   // A fact the lines above already name is not named again on its way on: the next
   // desk's card shows it on its known-facts line (knownLine()).
+  // Facts passed to the same desk share one line, like the facts above:
+  // "Passed to Security interview: Your phone was searched. Your old donation."
   for (const e of events)
-    if (e.type === 'factSent' && !named.has(e.id))
-      out.push(e.via === 'records'
-        ? { key: 'change.records', vars: { fact: e.id }, tone: 'plain' }
-        : { key: 'change.sent', vars: { fact: e.id, desk: e.desks[0] }, tone: 'plain' });
+    if (e.type === 'factSent' && !named.has(e.id)) {
+      const last = out[out.length - 1];
+      if (e.via === 'records') out.push({ key: 'change.records', vars: { fact: e.id }, tone: 'plain' });
+      else if (last?.key === 'change.sent' && last.vars?.desk === e.desks[0])
+        out[out.length - 1] = { ...last, also: [...(last.also ?? []), { key: 'change.alsoFact', vars: { fact: e.id } }] };
+      else out.push({ key: 'change.sent', vars: { fact: e.id, desk: e.desks[0] }, tone: 'plain' });
+    }
   for (const e of events) if (e.type === 'timeSpent') out.push({ key: 'change.time', n: e.hours, tone: 'plain' });
   for (const e of events)
     if (e.type === 'scrutinyChanged')

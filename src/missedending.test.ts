@@ -49,7 +49,7 @@ describe('a missed-time ending with lies caught and a name given', () => {
     expect(order).toEqual([...order].sort((a, b) => a - b));
     // One short line after missed time: no heading and no reason line (the 8 minute ceiling).
     expect(html).not.toContain('beat-when');
-    expect(html).not.toContain('Because Customs wrote down');
+    expect(html).not.toContain('Because a record says otherwise about');
     expect(html).toContain('Missed.');
   });
 
@@ -61,8 +61,8 @@ describe('a missed-time ending with lies caught and a name given', () => {
 
   it('an ending in time keeps the full beat: its time, the line and the reason', () => {
     const html = markup(ended('arrival', () => 6, { ending: 'homeInTime', exposed: [] }));
-    expect(html).toContain(`<h2 class="mono beat-when">${en['later.statement.when']}</h2><p class="beat-line">A letter asks you to come and explain your statement at Customs.`);
-    expect(html).toContain('Because Customs wrote down');
+    expect(html).toContain(`<h2 class="mono beat-when">${en['later.statement.when']}</h2><p class="beat-line">A letter calls you back to Customs about your statement.`);
+    expect(html).toContain('Because a record says otherwise about');
     expect(html).not.toContain('Days later:');
   });
 

@@ -81,9 +81,9 @@ describe('the ending in order (rwf.10, ending review 2026-11-10)', () => {
     expect(html).toContain('<h1>Home in time</h1>');
     // With costs too, the beat still has its own time heading after them, so "The following
     // morning" stands only over the costs (dap.39).
-    expect(html).toContain('<h2 class="mono beat-when">Three days later</h2><p class="beat-line">A letter asks you to come and explain your statement at Customs.');
+    expect(html).toContain('<h2 class="mono beat-when">Three days later</h2><p class="beat-line">A letter calls you back to Customs about your statement.');
     expect(at(html, 'class="mono beat-when"')).toBeGreaterThan(at(html, 'class="costs"'));
-    expect(html).toContain('Because Customs wrote down');
+    expect(html).toContain('Because a record says otherwise about');
     expect(at(html, 'class="beat-line"')).toBeGreaterThan(at(html, '<h1>'));
     // A clean run has neither the heading nor a beat.
     const clean = markup('homeInTime', { time: 5 });

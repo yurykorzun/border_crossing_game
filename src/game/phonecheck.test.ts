@@ -41,7 +41,7 @@ describe('the phone search in stages', () => {
   });
 
   it('asking what the check concerns names the topic, and the decision is still open', () => {
-    for (const [who, bulletin, topic] of [['lena', 'records', 'payment to a fund'], ['lena', 'customs', 'money you get from abroad'], ['lena', 'accommodation', 'messages'], ['mark', 'records', 'photos']] as const) {
+    for (const [who, bulletin, topic] of [['lena', 'records', 'old payment'], ['lena', 'customs', 'money from abroad'], ['lena', 'accommodation', 'messages'], ['mark', 'records', 'photos']] as const) {
       const asked = answer(searched(who, bulletin), 'ask');
       expect(t(asked.reaction![0].key)).toContain(topic);
       const after = step(asked, { type: 'ack' });

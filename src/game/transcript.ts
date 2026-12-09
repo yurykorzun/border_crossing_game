@@ -419,7 +419,8 @@ function screenLines(s: RunState, p: Page, explained: string[] = [], read: Statu
     }
     p.add(questionKey(s, prefix, sc.id), questionVars(s, sc.id));
     // A challenge card: your own words, the desk and the fact that catches them.
-    const caught = sc.kind === 'encounter' ? caughtLine(s, sc.id) : undefined;
+    // Not on the list behind "Show a document": the card above it just showed it.
+    const caught = sc.kind === 'encounter' && !list ? caughtLine(s, sc.id) : undefined;
     if (caught) p.add(caught.key, caught.vars);
     for (const e of explain) p.add(`explain.${e}`);
     for (const o of options(s)) {
