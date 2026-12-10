@@ -635,22 +635,20 @@ describe('what each official knows: facts travel between desks only through a ch
 
 describe('every exposure has a consequence (fsx.3)', () => {
   /** Lena names her mother on the tourist card at customs. */
-  const motherNamed = (setup: RunSetup = lena): RunState => {
-    const s = { ...at(newRun(setup), 'c_shortTrip'), checkpoint: 1, claims: ['shortTrip'] as ClaimId[] };
+  const motherNamed = (): RunState => {
+    const s = { ...at(newRun(lena), 'c_shortTrip'), checkpoint: 1, claims: ['shortTrip'] as ClaimId[] };
     const r = tryStep(s, { type: 'choose', approach: 'mother' });
     expect(r.ok).toBe(true);
     return r.ok ? r.state : s;
   };
 
   it('an exposed mother costs 1 hour on the next card that asks what she can confirm', () => {
-    // South, because in the capital not deciding where you stay also pays the register's hour (bzo.7).
-    const south: RunSetup = { ...lena, destination: 'south' };
-    const named = motherNamed(south);
+    const named = motherNamed();
     expect(named.exposed).toEqual(['mother']);
     expect(named.calledIn).toEqual(['mother']);
     // The same evasive answer at the interview, with and without her called in.
     // Her call sent her address on, so the interview has it and the evasion is the on-file one.
-    const free = at(newRun(south), 'p_host');
+    const free = at(newRun(lena), 'p_host');
     const after = at(named, 'p_host');
     expect(cost(free, 'undecided').time).toBe(0);
     expect(cost(after, 'undecidedOnFile').time).toBe(1);

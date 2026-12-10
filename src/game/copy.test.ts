@@ -144,9 +144,7 @@ describe('a time cost names what the hours are spent on', () => {
     // because leaving the letter at home got home more often than packing it. In the capital
     // an answer with no booking or deed shown costs the address register's hour. The two
     // never hold together, so 3 here (every conditional hour summed) is 2 at most in play.
-    // bzo.7: not deciding pays the register's hour too, with her address on file or not.
-    'enc.p_host.undecided': { always: 0, most: 3 },
-    'enc.p_host.undecidedOnFile': { always: 0, most: 1 },
+    'enc.p_host.undecided': { always: 0, most: 2 },
     'enc.p_host.evidence': { always: 0, most: 3 },
     'enc.p_host.mother': { always: 0, most: 3 },
     'enc.c_medicine.declare': { always: 1, most: 2 },
