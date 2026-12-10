@@ -233,10 +233,21 @@ export interface Approach {
   stayed?: Stayed;
 }
 
+/**
+ * What a card is in a run's shape (bzo.1). routine: a desk's own question, asked of
+ * everyone (the core cards), or a calm breather. background: asked because of what
+ * was on file before you spoke (your past, the bulletin, a contact's statement).
+ * consequence: asked because of something you said or did (a claim, a check's
+ * result, a claim your last crossing showed false). The dealer ranks the follow-up
+ * slot by role (slotCard() in src/game/engine.ts); docs/content/matrix.md counts them.
+ */
+export type Role = 'routine' | 'background' | 'consequence';
+
 export interface Encounter {
   id: string;
   checkpoint: Checkpoint | 'followup';
-  kind: 'routine' | 'related' | 'followup';
+  /** Its role, or followup: a card only a check's result or a spot-check queues, which is a consequence (roleOf()). */
+  kind: Role | 'followup';
   /** Always dealt first at its checkpoint (the title question opens passport control). */
   opening?: boolean;
   /** Drives the character's perk and weakness. */
@@ -253,11 +264,11 @@ export interface Encounter {
    * later card that asks what they can confirm (callInsDue() in src/game/engine.ts).
    */
   noCallIns?: true;
-  /** related cards: higher wins. Consequences of answers beat background. */
+  /** Background and consequence cards: within one role, higher wins (slotCard() ranks the roles first). */
   priority?: number;
   when?: Cond;
   /**
-   * related and follow-up cards: the open issue on the file that this card is
+   * background, consequence and follow-up cards: the open issue on the file that this card is
    * about, a fact this desk knows or a claim you made. It is dealt only while
    * the issue holds, and a queued follow-up whose issue has closed is dropped
    * (advance() in src/game/engine.ts). The content test checks every one has one.
@@ -864,7 +875,7 @@ export interface RunState {
   slot: number;
   seen: string[];
   /**
-   * Escalating cards (related, follow-up, inspection) dealt in a row since the
+   * Escalating cards (background, consequence, follow-up, inspection) dealt in a row since the
    * last routine card. At 2, the dealer deals a routine card first if one is left
    * (breather() in src/game/engine.ts). Unset in saves from before it existed.
    */
@@ -893,7 +904,7 @@ export interface RunState {
    * 3/3 she inspects only for this point, and only while it is still open.
    */
   supervisor?: Topic;
-  /** The desk of each check run so far (a wait screen), in order (relatedCard() in src/game/engine.ts). */
+  /** The desk of each check run so far (a wait screen), in order (slotCandidates() in src/game/engine.ts). */
   checkedAt?: Checkpoint[];
   /**
    * Points resolved at a desk: a document answered them, or a contact confirmed

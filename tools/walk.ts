@@ -10,7 +10,7 @@
 // src/game/bots.ts): a rule earns its place when ignoring it gets home in time
 // less often. --ignore <rule> plays only that rule, in the level that has it.
 import { writeFileSync } from 'node:fs';
-import { ENDING_RANK, briefingShares, dominantPackings, neverPicked, rulesCovered, walk, walkSetups, warningShares } from '../src/game/walk';
+import { ENDING_RANK, briefingShares, compositionLine, dominantPackings, neverPicked, rulesCovered, walk, walkSetups, warningShares } from '../src/game/walk';
 import { PICKING_STYLES, WALK_SEEDS, pickedAnswers, ruleOf, ruleShares } from '../src/game/bots';
 import { BULLETINS, BULLETIN_TOPICS, DESTINATIONS } from '../src/game/content/world';
 import { LEVELS, LEVEL_IDS, isLevelId } from '../src/game/content/levels';
@@ -85,6 +85,7 @@ for (const level of levels) {
   console.log('dealer: all picks');
   console.log(`setups: ${r.setups.length}, states walked: ${r.states}, time: ${seconds}s`);
   console.log(`max decisions: ${r.maxDecisions}, max inspections: ${r.maxInspections}, problems: ${r.problems.length}`);
+  console.log(compositionLine(r.composition));
   for (const p of r.problems.slice(0, 10)) {
     console.log(`  PROBLEM ${p.rule}: ${p.detail}`);
     console.log(`    repro: ${JSON.stringify(p.repro)}`);

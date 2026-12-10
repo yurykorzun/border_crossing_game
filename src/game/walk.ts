@@ -14,14 +14,14 @@
 // What it does not: balance (bots) or whether the game feels right (people).
 
 import {
-  DELAY_HOURS, callInsDue, check, checkEffects, claimsTouched, checkFindings, costsOf, explainEffects, currentCard, deskOf, doomed, endingFor, escalates, factIds, knows, legalActions, newRun, nextDesk, noCost,
-  choices, destinationOf, optionFor, options, routinesLeft, topicOf, travelOf, tripTime,
+  DELAY_HOURS, FOLLOW_UP_SLOT, ROLE_ORDER, callInsDue, check, checkEffects, claimsTouched, checkFindings, costsOf, explainEffects, currentCard, deskOf, doomed, endingFor, escalates, factIds, knows, legalActions, newRun, nextDesk, noCost,
+  choices, destinationOf, optionFor, options, roleOf, rolesDealt, routinesLeft, slotCandidates, topicOf, travelOf, tripTime,
 } from './engine';
 import { consequences } from './consequence';
 import { SAMPLE_FILES, defaultFile } from './carry';
 import type { Option, RunSetup } from './engine';
 import type { Dealer } from './rng';
-import type { Action, BulletinId, CarriedFile, CharacterId, ClaimId, DestinationId, Effect, EndingId, EvidenceId, FactId, LevelId, LogEntry, Requirement, RunState } from './types';
+import type { Action, BulletinId, CarriedFile, CharacterId, ClaimId, DestinationId, Effect, EndingId, EvidenceId, FactId, LevelId, LogEntry, Requirement, Role, RunState } from './types';
 import { CHECKPOINTS } from './types';
 import {
   BULLETINS, CHARACTERS, CHARACTER_IDS, CONTACTS, DEFAULT_DESTINATION, DESTINATIONS, DESTINATION_IDS, EVIDENCE, LAST_HOURS, MAX_REQUIREMENTS, MAX_SCRUTINY, OFFICERS,
@@ -152,12 +152,42 @@ export interface SetupResult {
   homeChance: number;
 }
 
+/** Per role, the fewest and most cards of it one end state dealt, and the total over all of them. */
+export interface Composition {
+  ends: number;
+  min: Record<Role, number>;
+  max: Record<Role, number>;
+  total: Record<Role, number>;
+}
+
+const roleCounts = (n: number): Record<Role, number> => ({ routine: n, background: n, consequence: n });
+export const emptyComposition = (): Composition => ({ ends: 0, min: roleCounts(Infinity), max: roleCounts(0), total: roleCounts(0) });
+
+/** Adds `b` into `a`. */
+export function addComposition(a: Composition, b: Composition): void {
+  a.ends += b.ends;
+  for (const r of ROLE_ORDER) {
+    a.min[r] = Math.min(a.min[r], b.min[r]);
+    a.max[r] = Math.max(a.max[r], b.max[r]);
+    a.total[r] += b.total[r];
+  }
+}
+
+/** The walk's composition line: `composition: routine 6-8 (mean 6.4), background ...`. */
+export function compositionLine(c: Composition): string {
+  if (!c.ends) return 'composition: no end states';
+  const part = (r: Role) => `${r} ${c.min[r]}-${c.max[r]} (mean ${(c.total[r] / c.ends).toFixed(1)})`;
+  return `composition per end state: ${ROLE_ORDER.map(part).join(', ')}`;
+}
+
 export interface WalkReport {
   states: number;
   endings: Record<EndingId, number>;
   problems: Problem[];
   maxDecisions: number;
   maxInspections: number;
+  /** The roles of the cards dealt, per end state (rolesDealt()): the run's shape, against ROLE_TARGET. */
+  composition: Composition;
   seenCards: Set<string>;
   /** card id -> approach id -> times it was available */
   offered: Map<string, Map<string, number>>;
@@ -347,6 +377,9 @@ export function checkState(s: RunState): string[] {
   if (!s.used.every((id) => s.loadout.includes(id)) || !unique(s.used)) bad.push(`used ${s.used} not a subset of loadout`);
   if (!s.exposed.every((c) => ch.contacts.includes(c)) || !unique(s.exposed)) bad.push(`exposed ${s.exposed} not a subset of contacts`);
   if (!unique(s.claims) || !unique(s.seen)) bad.push('claims or seen repeat');
+  // Every card a run deals has a role in its shape (bzo.1).
+  const card = s.screen.kind === 'encounter' ? ENCOUNTER_BY_ID.get(s.screen.id) : undefined;
+  if (card && !roleOf(card)) bad.push(`${card.id} was dealt with no role (kind ${card.kind})`);
   // Only someone exposed waits to be checked, never the protected contact, whose cost is the ending.
   const calledIn = s.calledIn ?? [];
   if (!calledIn.every((c) => s.exposed.includes(c) && c !== ch.protectedContact) || !unique(calledIn))
@@ -570,6 +603,29 @@ export function queueLevelLines(s: RunState): string[] {
   return wrong.map((k) => `queue ${s.screen.kind === 'between' ? s.screen.next : ''} in ${s.level} shows ${k}`);
 }
 
+/**
+ * The dealer's shape (bzo.1), stated here on its own rather than through pickForSlot(),
+ * so a change to the engine's ranking shows up as a problem: the card `id` the
+ * follow-up slot dealt in `n` has the first role, in the order consequence, background,
+ * routine, that the run had fewer than two of and that had an eligible card, else the
+ * first role that had one, and no eligible card of that role had a higher priority.
+ * The eligible cards are judged on the file as it was the moment before the deal.
+ */
+export function slotOrder(n: RunState, id: string): string[] {
+  const order: readonly Role[] = ['consequence', 'background', 'routine'];
+  const before: RunState = { ...n, seen: n.seen.filter((x) => x !== id) };
+  const dealtCard = ENCOUNTER_BY_ID.get(id);
+  const role = dealtCard && roleOf(dealtCard);
+  const roles = rolesDealt(before.seen);
+  const left = slotCandidates(before);
+  if (!dealtCard || !role || !left.some((e) => e.id === id)) return [`the follow-up slot dealt ${id}, which was not eligible there`];
+  const has = (r: Role) => left.some((e) => roleOf(e) === r);
+  const wanted = order.find((r) => roles[r] < 2 && has(r)) ?? order.find(has);
+  if (role !== wanted) return [`the follow-up slot dealt ${id} (${role}) where a ${wanted} card was eligible (dealt so far ${JSON.stringify(roles)})`];
+  const higher = left.filter((e) => roleOf(e) === role && (e.priority ?? 0) > (dealtCard.priority ?? 0));
+  return higher.length ? [`the follow-up slot dealt ${id} over ${higher.map((e) => e.id)}, a higher-priority ${role} card`] : [];
+}
+
 /** The rules every move must keep, comparing the state before and after. */
 export function checkMove(s: RunState, n: RunState, action: Action, tally?: AfterAnswerTally, queueTally?: QueueTally): string[] {
   const bad: string[] = [];
@@ -607,6 +663,8 @@ export function checkMove(s: RunState, n: RunState, action: Action, tally?: Afte
   const dealt = (n.screen.kind === 'encounter' || n.screen.kind === 'inspection') && JSON.stringify(n.screen) !== JSON.stringify(s.screen);
   if (dealt && (n.screen.kind === 'inspection' || escalates((n.screen as { id: string }).id)) && (n.streak ?? 0) > 2 && routinesLeft(n).length)
     bad.push(`${(n.screen as { id: string }).id} is escalating card ${n.streak} in a row with ${routinesLeft(n).map((e) => e.id)} still to ask`);
+  if (dealt && n.screen.kind === 'encounter' && n.checkpoint === s.checkpoint && s.slot <= FOLLOW_UP_SLOT && n.slot === FOLLOW_UP_SLOT + 1)
+    bad.push(...slotOrder(n, n.screen.id));
   if (n.inspections - s.inspections > 1) bad.push('one move started two inspections');
   if (n.inspections > s.inspections && n.screen.kind !== 'inspection') bad.push('an inspection was counted but not shown');
   if (n.decisions - s.decisions > 1) bad.push('one move counted as two decisions');
@@ -828,6 +886,7 @@ export function walk(setups: RunSetup[] = allSetups(), judge = true): WalkReport
     problems: [],
     maxDecisions: 0,
     maxInspections: 0,
+    composition: emptyComposition(),
     seenCards: new Set(),
     offered: new Map(),
     setups: [],
@@ -887,6 +946,8 @@ export function walk(setups: RunSetup[] = allSetups(), judge = true): WalkReport
         report.endings[s.ending]++;
         report.maxDecisions = Math.max(report.maxDecisions, s.decisions);
         report.maxInspections = Math.max(report.maxInspections, s.inspections);
+        const roles = rolesDealt(s.seen);
+        addComposition(report.composition, { ends: 1, min: roles, max: roles, total: roles });
         const rank = ENDING_RANK.indexOf(s.ending);
         value = [rank, rank, s.ending === 'homeInTime' ? 1 : 0];
         for (const a of [{ type: 'ack' }, { type: 'beat' }] as Action[])
@@ -1034,6 +1095,7 @@ export function mergeReports(reports: WalkReport[]): WalkReport {
     ...first,
     endings: { ...first.endings },
     problems: [...first.problems],
+    composition: emptyComposition(),
     seenCards: new Set(first.seenCards),
     offered: new Map([...first.offered].map(([card, m]) => [card, new Map(m)])),
     setups: [...first.setups],
@@ -1043,7 +1105,9 @@ export function mergeReports(reports: WalkReport[]): WalkReport {
     shown: new Set(first.shown),
     regional: new Set(first.regional),
   };
+  addComposition(out.composition, first.composition);
   for (const r of rest) {
+    addComposition(out.composition, r.composition);
     out.states += r.states;
     for (const e of ENDING_RANK) out.endings[e] += r.endings[e];
     out.problems.push(...r.problems.slice(0, 50 - out.problems.length));

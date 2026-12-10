@@ -233,7 +233,7 @@ ${LV.filter((l) => Object.keys(en).some((k) => levelOf(k) === l.id)).map((l) => 
 
 // ── 3. Desks
 const deskName: Record<string, string> = { passport: 'Passport control', customs: 'Customs', interview: 'Interview', followup: 'Follow-ups after a check' };
-const order = (e: any) => (e.opening ? 0 : e.kind === 'routine' ? 1 : e.kind === 'related' ? 2 : 3);
+const order = (e: any) => (e.opening ? 0 : e.kind === 'routine' ? 1 : e.kind === 'consequence' ? 2 : e.kind === 'background' ? 3 : 4);
 const challengeMeta: Record<string, string> = { i_contradiction: 'dealt when any contradiction from section 1 is open', i_clarify: 'dealt when any inconsistency from section 1 is open' };
 const desks = deskIds.map((d, i) => {
   const cards = ENCOUNTERS.filter((e) => e.checkpoint === d).sort((a, b) => order(a) - order(b) || (b.priority ?? 0) - (a.priority ?? 0));
