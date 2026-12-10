@@ -71,12 +71,13 @@ const ICON: Record<PartKind, IconKind> = {
 
 /**
  * The key of what an answer's hours are spent on, shown in place of a bare "Costs 1 hour":
- * the answer's own `<cardKey>.event` ("Lab test"). An answer whose hours only come from
+ * the answer's own `<cardKey>.event` ("Lab test"), or the one beside the wording its label
+ * reads (Option.event). An answer whose hours only come from
  * checking someone you called in earlier (callInsDue() in src/game/engine.ts) reads
  * `ui.event.calledIn`. The hours themselves are the engine's, so the text never counts them.
  */
 export function eventKey(o: Option, cardKey: string): string {
-  const own = `${cardKey}.event`;
+  const own = o.event ?? `${cardKey}.event`;
   return has(own) && o.approach.effects.some((e) => 'time' in e) ? own : 'ui.event.calledIn';
 }
 

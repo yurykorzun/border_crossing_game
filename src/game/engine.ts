@@ -416,6 +416,11 @@ export interface Option {
   blockedDoc?: EvidenceId;
   /** An answer that starts a check: the case it will meet (checkCase()), so its line can say so before it is picked. */
   checkResult?: string;
+  /**
+   * The `.event` text beside the key its label reads (answerKey()), when that wording has one:
+   * `enc.p_host.undecided.noRegistration.event` ("Address register check") in the capital.
+   */
+  event?: string;
 }
 
 /**
@@ -511,6 +516,10 @@ function answersOf(s: RunState): Option[] {
       const o: Option = { approach: a, blocked, card: ev, contact, effects: [...effects, ...flagged.map(officerScrutiny(s))] };
       if (vouches) o.vouches = vouches;
       if (empty) o.blockedDoc = empty.doc;
+      // The hours read as the wording the label uses: in the capital "I haven't decided yet."
+      // is an address register check, not the permit office call it is on the way to Orvek.
+      const event = `${answerKey(s, a.id, 'label', ev).replace(/\.label$/, '')}.event`;
+      if (has(event)) o.event = event;
       if (flagged.length) o.flagged = flagged;
       if (usesVerified(s, a, topic)) o.usesVerified = true;
       else if (a.check) o.checkResult = checkCase(s, a.check).result;

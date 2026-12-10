@@ -12,7 +12,7 @@ import {
 import { playRun, setupFor } from './bots';
 import { StoryContent } from '../ui/parts';
 import { t, tn } from '../i18n';
-import { changeLines } from './consequence';
+import { changeLines, eventKey } from './consequence';
 import type { RunSetup } from './engine';
 import { CONTENT_VERSION, playStep, replay, tryStep } from './play';
 import type { Move } from './play';
@@ -408,9 +408,10 @@ describe('destinations', () => {
     expect(s.time - n.time).toBe(2);
     expect(n.reaction?.map((l) => l.key)).toContain('enc.p_host.undecided.destination.north.reaction');
     expect(n.ending).toBeNull();
-    // In the Capital the same answer is free: the hour is Orvek's rule, not the clerk's.
+    // In the Capital the same answer pays the register's hour, not the permit office's two:
+    // those are Orvek's rule, not the clerk's (bzo.7).
     const capital = at(to('capital'), 'p_host', { slot: 1 });
-    expect(step(capital, { type: 'choose', approach: 'undecided' }).time).toBe(capital.time);
+    expect(capital.time - step(capital, { type: 'choose', approach: 'undecided' }).time).toBe(1);
   });
 
   // fqs: in Orvek a booking or her address said aloud sponsors nobody, so they cost the permit
@@ -435,11 +436,28 @@ describe('destinations', () => {
     ['the hotel booking', lenaNoSponsor, { type: 'choose', approach: 'evidence', card: 'hotel' }, 0, 'enc.p_host.evidence.reaction'],
     ["your mother's address", lenaNoSponsor, { type: 'choose', approach: 'mother' }, 1, 'enc.p_host.mother.noRegistration.reaction'],
     ["your mother's letter", { ...lenaNoSponsor, loadout: ['motherLetter', 'employerLetter', 'hospitalNote'] }, { type: 'choose', approach: 'evidence', card: 'motherLetter' }, 1, 'enc.p_host.evidence.destination.capital.motherLetter.reaction'],
-  ] as const)('in the capital, %s at Where will you stay? costs the hours the registration rule says', (_, setup, action, hours, reaction) => {
-    const s = at(to('capital', setup as RunSetup), 'p_host', { slot: 1 });
+    // bzo.7: not deciding is no way round the register, and the booking packed for it still pays.
+    ['no place decided', lenaNoSponsor, { type: 'choose', approach: 'undecided' }, 1, 'enc.p_host.undecided.noRegistration.reaction'],
+    ['no place decided on a day hosts are phoned', { ...lenaNoSponsor, bulletin: 'accommodation' }, { type: 'choose', approach: 'undecided' }, 1, 'enc.p_host.undecided.noRegistrationFlagged.reaction'],
+    ['no place decided with her address on file', lenaNoSponsor, { type: 'choose', approach: 'undecidedOnFile' }, 1, 'enc.p_host.undecidedOnFile.noRegistration.reaction'],
+  ] as const)('in the capital, %s at Where will you stay? costs the hours the registration rule says', (name, setup, action, hours, reaction) => {
+    const base = to('capital', setup as RunSetup);
+    const s = at(name.includes('on file') ? { ...base, facts: { familyAddress: ['passport'] } } : base, 'p_host', { slot: 1 });
     const n = step(s, action as Action);
     expect(s.time - n.time).toBe(hours);
     expect(n.reaction?.map((l) => l.key)).toContain(reaction);
+    // The button names what the hour is spent on, as the reaction does, not Orvek's permit office.
+    const o = choices(s).find((x) => x.approach.id === action.approach && x.card === ('card' in action ? action.card : undefined))!;
+    if (hours) expect(t(eventKey(o, `enc.p_host.${action.approach}`))).toBe('Address register check');
+  });
+
+  it('in the capital, a booking shown earlier leaves not deciding free at Where will you stay?', () => {
+    const s = at(to('capital'), 'p_stay', { slot: 1 });
+    const shown = step(s, { type: 'choose', approach: 'evidence', card: 'hotel' });
+    const host = at({ ...shown, reaction: null }, 'p_host', { slot: 1 });
+    const n = step(host, { type: 'choose', approach: 'undecided' });
+    expect(host.time - n.time).toBe(0);
+    expect(n.reaction?.map((l) => l.key)).toContain('enc.p_host.undecided.reaction');
   });
 
   it('in the capital, a booking shown earlier still counts at Where will you stay?', () => {

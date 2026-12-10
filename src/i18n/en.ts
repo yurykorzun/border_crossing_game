@@ -811,8 +811,16 @@ export const en: Record<string, string> = {
   // Orvek is a restricted town (north.sponsor): with nobody to sponsor you, she phones its permit office.
   'enc.p_host.undecided.event': 'Permit office call',
   'enc.p_host.undecided.destination.north.reaction': '"Orvek is restricted. Nobody sponsors you?" The clerk phones the town\'s permit office.',
+  // In the capital with no booking or deed shown (NO_REGISTRATION in encounters.ts): no place named, so she looks you up in the address register.
+  'enc.p_host.undecided.noRegistration.label': '"I haven\'t decided yet."',
+  'enc.p_host.undecided.noRegistration.event': 'Address register check',
+  'enc.p_host.undecided.noRegistration.reaction': '"The capital wants registered accommodation." The clerk looks you up in the address register.',
+  'enc.p_host.undecided.noRegistrationFlagged.reaction': '"Nobody to stay with, in your own town?" The clerk flags it and looks you up in the address register.',
   'enc.p_host.undecidedOnFile.label': '"I haven\'t decided yet."',
   'enc.p_host.undecidedOnFile.reaction': '"Your mother\'s address is on file, and you haven\'t decided?"',
+  'enc.p_host.undecidedOnFile.noRegistration.label': '"I haven\'t decided yet."',
+  'enc.p_host.undecidedOnFile.noRegistration.event': 'Address register check',
+  'enc.p_host.undecidedOnFile.noRegistration.reaction': '"Your mother\'s address is on file, and you haven\'t decided?" The clerk checks it in the address register.',
 
   'enc.i_family.q': '"Do you have any other relatives here?"',
   'enc.i_family.evidence.label': 'Show {cardThe}',

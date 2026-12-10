@@ -124,6 +124,15 @@ const REGISTRATION: Effect = { time: -1, when: NO_REGISTRATION };
  * worded per document (`enc.p_host.evidence.destination.capital.motherLetter`).
  */
 const STAY_WORDING = [{ when: NO_SPONSOR, key: 'noSponsor' }, { when: NO_REGISTRATION, key: 'noRegistration' }];
+/**
+ * "I haven't decided yet." in the capital with no booking or deed shown: the register check's
+ * wording. On a day hosts are phoned it is flagged too, so that day has its own reaction; its
+ * label and hours line fall through to `noRegistration` (answerKey() reads each part on its own).
+ */
+const UNDECIDED_WORDING = [
+  { when: { ...NO_REGISTRATION, bulletin: 'accommodation' as const }, key: 'noRegistrationFlagged' },
+  { when: NO_REGISTRATION, key: 'noRegistration' },
+];
 
 /** What your mother tells the officer when she answers: you stay with her, and who else is family here. */
 const MOTHER_ANSWERS: Effect[] = [
@@ -230,8 +239,10 @@ export const ENCOUNTERS: Encounter[] = [
       // An evasion is free unless something on file makes it odd: her address is right there.
       // A short trip with no decided place to stay has no booking to show.
       // On a day hosts are phoned, having no host to name is itself flagged.
+      // In the capital no place to name is still checked against the address register, an hour
+      // (NO_REGISTRATION), so a booking packed for the capital's rule pays here too (bzo.7).
       {
-        id: 'undecided', kind: 'say', reacts: 'suspicion', requires: { noFacts: ['familyAddress'] },
+        id: 'undecided', kind: 'say', reacts: 'suspicion', requires: { noFacts: ['familyAddress'] }, worded: UNDECIDED_WORDING,
         effects: [
           { fact: 'noBooking', when: { claims: ['shortTrip'] } },
           { fact: 'noBooking', when: { bulletin: 'accommodation' } },
@@ -239,11 +250,12 @@ export const ENCOUNTERS: Encounter[] = [
           // Orvek is a restricted town (north.sponsor): with no host to sponsor you, the
           // clerk phones the town's permit office. Two hours, but you get through.
           PERMIT_OFFICE,
+          REGISTRATION,
         ],
       },
       {
-        id: 'undecidedOnFile', kind: 'say', reacts: 'suspicion', requires: { facts: ['familyAddress'] },
-        effects: [{ scrutiny: 1, reason: 'familyAddress' }, { fact: 'noBooking', when: { claims: ['shortTrip'] } }],
+        id: 'undecidedOnFile', kind: 'say', reacts: 'suspicion', requires: { facts: ['familyAddress'] }, worded: { when: NO_REGISTRATION, key: 'noRegistration' },
+        effects: [{ scrutiny: 1, reason: 'familyAddress' }, { fact: 'noBooking', when: { claims: ['shortTrip'] } }, REGISTRATION],
       },
     ],
   },
