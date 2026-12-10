@@ -815,12 +815,12 @@ export const en: Record<string, string> = {
   'enc.p_host.undecided.noRegistration.label': '"I haven\'t decided yet."',
   'enc.p_host.undecided.noRegistration.event': 'Address register check',
   'enc.p_host.undecided.noRegistration.reaction': '"The capital wants registered accommodation." The clerk looks you up in the address register.',
-  'enc.p_host.undecided.noRegistrationFlagged.reaction': '"Nobody to stay with, in your own town?" The clerk flags it and looks you up in the address register.',
+  'enc.p_host.undecided.noRegistrationFlagged.reaction': '"Nobody to stay with, in your own town?" She flags it and checks the register.',
   'enc.p_host.undecidedOnFile.label': '"I haven\'t decided yet."',
   'enc.p_host.undecidedOnFile.reaction': '"Your mother\'s address is on file, and you haven\'t decided?"',
-  'enc.p_host.undecidedOnFile.noRegistration.label': '"I haven\'t decided yet."',
-  'enc.p_host.undecidedOnFile.noRegistration.event': 'Address register check',
-  'enc.p_host.undecidedOnFile.noRegistration.reaction': '"Your mother\'s address is on file, and you haven\'t decided?" The clerk checks it in the address register.',
+  // Its only hours are the capital's register check (NO_REGISTRATION), so the plain answer carries the event.
+  'enc.p_host.undecidedOnFile.event': 'Address register check',
+  'enc.p_host.undecidedOnFile.noRegistration.reaction': '"Her address is on file, and you haven\'t decided?" She checks the register.',
 
   'enc.i_family.q': '"Do you have any other relatives here?"',
   'enc.i_family.evidence.label': 'Show {cardThe}',
