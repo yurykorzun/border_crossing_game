@@ -61,7 +61,7 @@ describe('p_secondPassport no longer takes the deed', () => {
     expect(has('enc.p_secondPassport.evidence.reaction')).toBe(false);
   });
 
-  it('a deed shown for where he stays confirms who he is, so handing over both passports needs no records scan', () => {
+  it('a deed shown for where he stays confirms who he is, so handing over both passports needs no records scan and no wait', () => {
     const mark = newRun({ character: 'mark', loadout: ['deed', 'motherLetter', 'hotel', 'returnTicket'], bulletin: 'records', seed: 7 });
     const plain = playStep(at(mark, 'p_secondPassport'), { type: 'choose', approach: 'handOver' });
     expect(plain.screen.kind).toBe('wait');
@@ -69,7 +69,8 @@ describe('p_secondPassport no longer takes the deed', () => {
     expect(pointVerified(shownAtHost, 'identity')).toBe(true);
     const n = playStep(at(shownAtHost, 'p_secondPassport'), { type: 'choose', approach: 'handOver' });
     expect(n.screen.kind).not.toBe('wait');
-    expect(n.time).toBe(shownAtHost.time - 1);
+    // Free since bzo.2 (O3): before, the note still cost an hour, so "both" won every run.
+    expect(n.time).toBe(shownAtHost.time);
   });
 });
 

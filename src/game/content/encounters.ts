@@ -206,7 +206,10 @@ export const ENCOUNTERS: Encounter[] = [
         ],
       },
       { id: 'family', kind: 'verify', effects: [{ claim: 'familyVisit' }, { time: -1 }] },
-      { id: 'shortTrip', kind: 'say', effects: [{ claim: 'shortTrip' }] },
+      // Orvek is a restricted town (north.sponsor): a trip there with no reason goes in the
+      // town log before she stamps it, an hour (docs/content/outlines-passport.md, O1).
+      // The entry form names the town, so the clerk knows where you go without asking.
+      { id: 'shortTrip', kind: 'say', worded: { when: { destination: 'north' }, key: 'north' }, effects: [{ claim: 'shortTrip' }, { time: -1, when: { destination: 'north' } }] },
     ],
   },
   {
@@ -230,20 +233,20 @@ export const ENCOUNTERS: Encounter[] = [
       // An evasion is free unless something on file makes it odd: her address is right there.
       // A short trip with no decided place to stay has no booking to show.
       // On a day hosts are phoned, having no host to name is itself flagged.
+      // With her address on file the same words read off the file (`onFile`): one mark, and
+      // nothing else is checked. One answer, because the player sees one ("I haven't decided
+      // yet."). It was two ids before bzo.2, so npm run variety counted it as two answers.
       {
-        id: 'undecided', kind: 'say', reacts: 'suspicion', requires: { noFacts: ['familyAddress'] },
+        id: 'undecided', kind: 'say', reacts: 'suspicion', onFile: ['familyAddress'],
         effects: [
+          { scrutiny: 1, reason: 'familyAddress', when: { facts: ['familyAddress'] } },
           { fact: 'noBooking', when: { claims: ['shortTrip'] } },
-          { fact: 'noBooking', when: { bulletin: 'accommodation' } },
-          { scrutiny: 1, reason: 'noBooking', when: { bulletin: 'accommodation' } },
+          { fact: 'noBooking', when: { bulletin: 'accommodation', noFacts: ['familyAddress'] } },
+          { scrutiny: 1, reason: 'noBooking', when: { bulletin: 'accommodation', noFacts: ['familyAddress'] } },
           // Orvek is a restricted town (north.sponsor): with no host to sponsor you, the
           // clerk phones the town's permit office. Two hours, but you get through.
-          PERMIT_OFFICE,
+          { ...PERMIT_OFFICE, when: { ...NO_SPONSOR, noFacts: ['familyAddress'] } },
         ],
-      },
-      {
-        id: 'undecidedOnFile', kind: 'say', reacts: 'suspicion', requires: { facts: ['familyAddress'] },
-        effects: [{ scrutiny: 1, reason: 'familyAddress' }, { fact: 'noBooking', when: { claims: ['shortTrip'] } }],
       },
     ],
   },
@@ -270,10 +273,12 @@ export const ENCOUNTERS: Encounter[] = [
     id: 'p_stay', checkpoint: 'passport', kind: 'background', priority: 1, topic: 'stay',
     // A reason for the trip is on the form with no date out. A return ticket or
     // the hotel booking closes it: both have a date out on them, so a booking
-    // shown for where you stay has already answered how long.
+    // shown for where you stay has already answered how long. So has your mother's letter on
+    // the way to Orvek: a sponsor's invitation to a restricted town names the dates of the
+    // visit (north.sponsor, docs/content/outlines-passport.md O2).
     issue: {
       any: [{ claims: ['familyVisit'] }, { claims: ['shortTrip'] }, { claims: ['stayingWithFamily'] }, { claims: ['hotelStay'] }],
-      not: { any: [{ used: ['returnTicket'] }, { used: ['hotel'] }] },
+      not: { any: [{ used: ['returnTicket'] }, { used: ['hotel'] }, { destination: 'north', used: ['motherLetter'] }] },
     },
     approaches: [
       { id: 'evidence', kind: 'evidence', topic: 'stay', effects: [] },
@@ -305,8 +310,10 @@ export const ENCOUNTERS: Encounter[] = [
       // Honest, and the second passport goes on file: that entry is the reason for the scrutiny.
       { id: 'both', kind: 'say', reacts: 'suspicion', effects: [{ fact: 'secondPassport' }, { scrutiny: 1, reason: 'secondPassport' }] },
       // With who you are already confirmed at this desk (the deed shown for where you stay), she
-      // only notes the second passport: no records scan, so nothing new comes up.
-      { id: 'handOver', kind: 'verify', effects: [{ time: -1 }, { time: -1, when: { bulletin: 'records' } }], check: 'recordsCheck', ifVerified: [{ time: -1 }] },
+      // only notes the second passport and hands both back: no records scan and no wait, which is
+      // what the records bulletin promises a paper that proves who you are (O3 in
+      // docs/content/outlines-passport.md). Before bzo.2 it still cost an hour, so "both" won every run.
+      { id: 'handOver', kind: 'verify', effects: [{ time: -1 }, { time: -1, when: { bulletin: 'records' } }], check: 'recordsCheck', ifVerified: [] },
     ],
   },
   {

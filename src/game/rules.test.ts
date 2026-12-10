@@ -341,8 +341,8 @@ describe('no scrutiny without a reason', () => {
     expect(options(free).map((o) => o.approach.id)).toContain('undecided');
     expect(cost(free, 'undecided').scrutiny).toBe(0);
     const onFile = at({ ...newRun(lena), facts: known('familyAddress') }, 'p_host');
-    expect(options(onFile).map((o) => o.approach.id)).not.toContain('undecided');
-    expect(cost(onFile, 'undecidedOnFile').scrutiny).toBe(1);
+    expect(options(onFile).map((o) => o.approach.id)).toContain('undecided');
+    expect(cost(onFile, 'undecided').scrutiny).toBe(1);
   });
 
   it('a scrutiny effect whose reason does not hold does not apply', () => {
@@ -651,8 +651,8 @@ describe('every exposure has a consequence (fsx.3)', () => {
     const free = at(newRun(lena), 'p_host');
     const after = at(named, 'p_host');
     expect(cost(free, 'undecided').time).toBe(0);
-    expect(cost(after, 'undecidedOnFile').time).toBe(1);
-    const r = tryStep(after, { type: 'choose', approach: 'undecidedOnFile' });
+    expect(cost(after, 'undecided').time).toBe(1);
+    const r = tryStep(after, { type: 'choose', approach: 'undecided' });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.state.time).toBe(after.time - 1);
@@ -1044,7 +1044,7 @@ describe('exposure needs a stated reason, and each reaction says which of three 
     // Her address on file, then an evasion at the interview: that answer flags it there.
     const s = at({ ...newRun(lena), exposed: ['mother'], facts: known('familyAddress') }, 'p_host');
     expect(consequences(s).map((l) => l.key)).toEqual(['exposure.mother.call']);
-    const r = tryStep(s, { type: 'choose', approach: 'undecidedOnFile' });
+    const r = tryStep(s, { type: 'choose', approach: 'undecided' });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.state.flaggedAt).toEqual({ familyAddress: 'interview' });

@@ -592,6 +592,11 @@ export const ru: Record<string, string> = {
   'enc.p_purpose.family.reaction': 'Она пробивает вашу семью по реестру.',
   'enc.p_purpose.shortTrip.label': '«Просто так, ненадолго».',
   'enc.p_purpose.shortTrip.reaction': 'Она ничего не штампует. Просто кивает.',
+  'enc.p_purpose.shortTrip.event': 'Журнал закрытого города',
+  'enc.p_purpose.shortTrip.north.label': '«Просто так, ненадолго».',
+  'enc.p_purpose.shortTrip.north.event': 'Журнал закрытого города',
+  'enc.p_purpose.shortTrip.north.reaction': '«Орвек — закрытый город. Поездку без причины вносим в журнал закрытого города». Она ждёт, пока запись проверят.',
+  'enc.p_purpose.evidence.destination.north.motherLetter.reaction': 'Она дважды перечитывает приглашение и вбивает даты визита, которые в нём указаны.',
 
   'enc.p_photo.q': '«Этому фото восемь лет. Это вы?»',
   'enc.p_photo.scan.label': 'Предложить скан лица',
@@ -726,8 +731,8 @@ export const ru: Record<string, string> = {
   'enc.p_host.undecided.bulletin.accommodation.reaction': '«В родном городе не у кого остановиться?» Контролёр делает пометку.',
   'enc.p_host.undecided.event': 'Звонок в бюро пропусков',
   'enc.p_host.undecided.destination.north.reaction': '«Орвек — закрытый город. Поручителя нет?» Контролёр звонит в городское бюро пропусков.',
-  'enc.p_host.undecidedOnFile.label': '«Ещё не знаю где».',
-  'enc.p_host.undecidedOnFile.reaction': '«Адрес матери у нас в досье, а вы ещё не решили?»',
+  'enc.p_host.undecided.onFile.label': '«Ещё не знаю где».',
+  'enc.p_host.undecided.onFile.reaction': '«Адрес матери у нас в досье, а вы ещё не решили?»',
 
   'enc.i_family.q': '«У вас здесь есть другие родственники?»',
   'enc.i_family.evidence.label': 'Показать {cardThe}',
