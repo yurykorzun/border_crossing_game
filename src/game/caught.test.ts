@@ -2,9 +2,9 @@
 // it and the fact that catches it (caughtLine() in src/game/consequence.ts).
 
 import { describe, expect, it } from 'vitest';
-import { own, t } from '../i18n';
+import { own, t, tn } from '../i18n';
 import { playRun, setupFor } from './bots';
-import { caughtLine } from './consequence';
+import { caughtLine, consequence } from './consequence';
 import { CHALLENGE_PAIRS, ENCOUNTERS, INCONSISTENCIES } from './content/encounters';
 import { EVIDENCE } from './content/world';
 import { answerKey, knownLine, newRun, options, step } from './engine';
@@ -98,6 +98,17 @@ describe('a caught claim quotes your own words next to the fact', () => {
     // An old save without saidAt names the desk that wrote it down, else this one.
     expect(caughtLine({ ...later, saidAt: undefined, logged: {} }, 'i_clarify')!.vars.desk).toBe('interview');
     expect(caughtLine({ ...later, saidAt: undefined, logged: { shortTrip: ['customs'] } }, 'i_clarify')!.vars.desk).toBe('customs');
+  });
+
+  // bzo.8: the hours line reads the call the label's wording makes, not the plain "Call to passport control".
+  it.each([
+    ['interview', 'Statement check: 1 hour'],
+    ['customs', 'Call to customs: 1 hour'],
+  ] as const)('the clarify answer for words said at %s names its own check on the button', (desk, line) => {
+    const s = facing('i_clarify', 'shortTrip', 'noBooking', desk, 'lena');
+    const clarify = options(s).find((o) => o.approach.id === 'clarify')!;
+    const time = consequence(clarify, 'enc.i_clarify.clarify', 'mother', 'interview', s).parts.find((p) => p.kind === 'time')!;
+    expect(tn(time.key, time.n!, time.vars)).toBe(line);
   });
 
   it('only a challenge card has the line', () => {

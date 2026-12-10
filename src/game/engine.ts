@@ -416,6 +416,11 @@ export interface Option {
   blockedDoc?: EvidenceId;
   /** An answer that starts a check: the case it will meet (checkCase()), so its line can say so before it is picked. */
   checkResult?: string;
+  /**
+   * The `.event` beside the label this answer reads (answerKey()), when it has one:
+   * the capital's register check, not the plain key's "Permit office call" (eventKey()).
+   */
+  event?: string;
 }
 
 /**
@@ -514,6 +519,8 @@ function answersOf(s: RunState): Option[] {
       if (flagged.length) o.flagged = flagged;
       if (usesVerified(s, a, topic)) o.usesVerified = true;
       else if (a.check) o.checkResult = checkCase(s, a.check).result;
+      const event = answerKey(s, a.id, 'label', ev).replace(/\.label$/, '.event');
+      if (event.endsWith('.event') && has(event)) o.event = event;
       out.push(o);
     }
   }
