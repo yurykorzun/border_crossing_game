@@ -175,3 +175,8 @@ the other way (by the bot's values on that card: the call 48 and 44, her number 
 so an hour off the call puts it 7 below). With two runs, one deterministic bot and Lena and Mark in the same spot, any card
 newly dealt there reads 100 percent. The base had the same thing on `c_shortTrip`, which
 these runs dealt instead (4/4).
+
+Yury decided on 2026-12-10 that this bead's over 60 percent row is passport only. The
+customs and interview shares belong to bzo.3 and bzo.4, and the Orvek customs shares above
+(`c_host.call` 2/2, `f_host.again` 1/1, and `c_phone.evidence` 2/2 if `c_host` is left out
+after the deed) are noted on bzo.3 to fix there.
