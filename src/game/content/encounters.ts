@@ -113,8 +113,9 @@ const NO_SPONSOR: Cond = { destination: 'north', not: { used: ['motherLetter'] }
 const PERMIT_OFFICE: Effect = { time: -2, when: NO_SPONSOR };
 /**
  * In the capital with no registered accommodation shown (capital.accommodation): neither the
- * booking nor the deed is among the documents shown. Where you stay is then checked against
- * the address register, an hour, whatever you answer (fqs).
+ * booking nor the deed is among the documents shown. An address you give for where you stay is
+ * then checked against the address register, an hour (fqs). "I haven't decided yet." gives none,
+ * so it stays free here: charging it dropped Arrival's inspections under eval rule 9 (bzo.7).
  */
 const NO_REGISTRATION: Cond = { destination: 'capital', not: { any: [{ used: ['hotel'] }, { used: ['deed'] }] } };
 const REGISTRATION: Effect = { time: -1, when: NO_REGISTRATION };
