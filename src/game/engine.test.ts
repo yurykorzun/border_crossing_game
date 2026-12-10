@@ -11,8 +11,8 @@ import {
 } from './engine';
 import { playRun, setupFor } from './bots';
 import { StoryContent } from '../ui/parts';
-import { t, tn } from '../i18n';
-import { changeLines } from './consequence';
+import { setLocale, t, tn } from '../i18n';
+import { changeLines, consequence } from './consequence';
 import type { RunSetup } from './engine';
 import { CONTENT_VERSION, playStep, replay, tryStep } from './play';
 import type { Move } from './play';
@@ -20,7 +20,7 @@ import { load, save, freshSave } from './save';
 import { nextRandom } from './rng';
 import { allSetups, enforced, slotOrder } from './walk';
 import { SAMPLE_FILES } from './carry';
-import { DESTINATIONS, DESTINATION_IDS, EVIDENCE, EVIDENCE_IDS, HARMLESS_FACTS, packingFor, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION } from './content/world';
+import { CHARACTERS, DESTINATIONS, DESTINATION_IDS, EVIDENCE, EVIDENCE_IDS, HARMLESS_FACTS, packingFor, MAX_SCRUTINY, OFFICERS, SCRUTINY_AFTER_INSPECTION } from './content/world';
 import { CHECKS, CONTRADICTIONS, CORE_CARDS, ENCOUNTERS, INCONSISTENCIES, INSPECTIONS } from './content/encounters';
 import type { Action, DestinationId, Encounter, FactId, FactMap, RunState } from './types';
 
@@ -440,6 +440,23 @@ describe('destinations', () => {
     const n = step(s, action as Action);
     expect(s.time - n.time).toBe(hours);
     expect(n.reaction?.map((l) => l.key)).toContain(reaction);
+  });
+
+  // bzo.8: the button named the plain key's "Permit office call" while the reaction says the register.
+  it.each([
+    ['en', 'mother', lenaNoSponsor, 'Address register check: 1 hour'],
+    ['ru', 'mother', lenaNoSponsor, 'Проверка по адресному реестру: 1 час'],
+    ['en', 'evidence', { ...lenaNoSponsor, loadout: ['motherLetter', 'employerLetter', 'hospitalNote'] }, 'Address register check: 1 hour'],
+  ] as const)('(%s) in the capital with no booking shown, the %s answer reads its register hour', async (locale, approach, setup, line) => {
+    const s = at(to('capital', setup as RunSetup), 'p_host', { slot: 1 });
+    const o = options(s).find((x) => x.approach.id === approach)!;
+    const time = consequence(o, `enc.p_host.${approach}`, CHARACTERS.lena.protectedContact, 'passport', s).parts.find((p) => p.kind === 'time')!;
+    await setLocale(locale);
+    try {
+      expect(tn(time.key, time.n!, time.vars)).toBe(line);
+    } finally {
+      await setLocale('en');
+    }
   });
 
   it('in the capital, a booking shown earlier still counts at Where will you stay?', () => {
