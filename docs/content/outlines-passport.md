@@ -165,3 +165,13 @@ Customs, outside this bead's rows: Orvek on a hosts or records day now deals the
 It is answered "call" in both runs that offered a choice (2/2), and its follow-up
 `f_host.again` 1/1, so customs shows two cards that never change (one on the base) and those
 two shares over 60 percent on samples of one or two.
+
+Not fixed here, because the bead's rows are passport's and every fix tried only moves the
+share to another customs card. Measured: leaving `c_host` out once the deed was shown (the
+two records-day runs, where the call is a free read-off) deals the phone search (`c_phone`)
+in its slot, and the device declaration answers it in both runs, so `c_phone.evidence` goes
+to 2/2 instead. Making the call cost its hour there would flip both runs to her number, 2/2
+the other way (by the bot's values on that card: the call 48 and 44, her number 45 and 41,
+so an hour off the call puts it 7 below). With two runs, one deterministic bot and Lena and Mark in the same spot, any card
+newly dealt there reads 100 percent. The base had the same thing on `c_shortTrip`, which
+these runs dealt instead (4/4).
