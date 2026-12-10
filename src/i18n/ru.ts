@@ -731,8 +731,8 @@ export const ru: Record<string, string> = {
   'enc.p_host.undecided.bulletin.accommodation.reaction': '«В родном городе не у кого остановиться?» Контролёр делает пометку.',
   'enc.p_host.undecided.event': 'Звонок в бюро пропусков',
   'enc.p_host.undecided.destination.north.reaction': '«Орвек — закрытый город. Поручителя нет?» Контролёр звонит в городское бюро пропусков.',
-  'enc.p_host.undecidedOnFile.label': '«Ещё не знаю где».',
-  'enc.p_host.undecidedOnFile.reaction': '«Адрес матери у нас в досье, а вы ещё не решили?»',
+  'enc.p_host.undecided.onFile.label': '«Ещё не знаю где».',
+  'enc.p_host.undecided.onFile.reaction': '«Адрес матери у нас в досье, а вы ещё не решили?»',
 
   'enc.i_family.q': '«У вас здесь есть другие родственники?»',
   'enc.i_family.evidence.label': 'Показать {cardThe}',

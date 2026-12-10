@@ -233,20 +233,20 @@ export const ENCOUNTERS: Encounter[] = [
       // An evasion is free unless something on file makes it odd: her address is right there.
       // A short trip with no decided place to stay has no booking to show.
       // On a day hosts are phoned, having no host to name is itself flagged.
+      // With her address on file the same words read off the file (`onFile`): one mark, and
+      // nothing else is checked. One answer, because the player sees one ("I haven't decided
+      // yet."). It was two ids before bzo.2, so npm run variety counted it as two answers.
       {
-        id: 'undecided', kind: 'say', reacts: 'suspicion', requires: { noFacts: ['familyAddress'] },
+        id: 'undecided', kind: 'say', reacts: 'suspicion', onFile: ['familyAddress'],
         effects: [
+          { scrutiny: 1, reason: 'familyAddress', when: { facts: ['familyAddress'] } },
           { fact: 'noBooking', when: { claims: ['shortTrip'] } },
-          { fact: 'noBooking', when: { bulletin: 'accommodation' } },
-          { scrutiny: 1, reason: 'noBooking', when: { bulletin: 'accommodation' } },
+          { fact: 'noBooking', when: { bulletin: 'accommodation', noFacts: ['familyAddress'] } },
+          { scrutiny: 1, reason: 'noBooking', when: { bulletin: 'accommodation', noFacts: ['familyAddress'] } },
           // Orvek is a restricted town (north.sponsor): with no host to sponsor you, the
           // clerk phones the town's permit office. Two hours, but you get through.
-          PERMIT_OFFICE,
+          { ...PERMIT_OFFICE, when: { ...NO_SPONSOR, noFacts: ['familyAddress'] } },
         ],
-      },
-      {
-        id: 'undecidedOnFile', kind: 'say', reacts: 'suspicion', requires: { facts: ['familyAddress'] },
-        effects: [{ scrutiny: 1, reason: 'familyAddress' }, { fact: 'noBooking', when: { claims: ['shortTrip'] } }],
       },
     ],
   },

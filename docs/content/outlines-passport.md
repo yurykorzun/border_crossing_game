@@ -38,8 +38,8 @@ never a dice roll.
     answer that keeps your family off the file, so it stays attractive to a player hiding
     the family.
 - Delayed consequence: the letter shown here puts her address on file at passport, so at
-  "Who will you stay with?" "I haven't decided" is gone and the version with a mark
-  (`undecidedOnFile`) takes its place. On a hosts or records day customs then has her
+  "Who will you stay with?" "I haven't decided" reads off the file and costs a mark. On a
+  hosts or records day customs then has her
   address too and deals its host call (`c_host`).
 - Channel: the entry form. The clerk fills it in and it names the town, so she knows where
   you go without asking.
@@ -93,9 +93,8 @@ never a dice roll.
 
 ## O4. The capital's register hour for "I haven't decided" (not in the game)
 
-- Row: `p_host.undecided`, which goes from 6/10 (60 percent) to 4/6 (67 percent) once O1
-  lands, because the two Orvek runs per character no longer offer it (her address is on
-  file). The same four runs pick it as on the base.
+- Row: `p_host.undecided`, 6/10 (60 percent) on the base and 4/10 after O1. The same two
+  capital runs and the south run pick it in both, because it is the one free answer there.
 - What: `docs/design.md` says any answer to "Who will you stay with?" in the capital, with
   neither the booking nor the deed shown, costs the address register's hour. The code charges
   the document and the mother answers but not "I haven't decided". The variant adds the hour.
@@ -148,11 +147,21 @@ full outputs.
 | Row | Base | After |
 |---|---|---|
 | Cards that never change | 2 (`p_purpose`, `p_secondPassport`) | 0 |
-| Approaches over 60 percent | 6 | 4 |
+| Approaches over 60 percent | 6 | 3 (all three over on the base too) |
 | Facts and claims that never come back | 4 | 3 |
 | Identical between Lena and Mark | 1 (`p_purpose`) | 2 (`p_purpose`, `p_host`) |
 
-No approach this bead adds is over 60 percent, because it adds none: O1 to O3 change what
-existing answers cost. `p_host.undecided` is the one approach newly over 60 percent, by its
-offers shrinking (O4 says why it is not fixed here). `p_host` became identical between Lena
-and Mark because both now give the same answer in Orvek (O6 is the outline for that row).
+"I haven't decided yet." was two answers in the code (`undecided`, and `undecidedOnFile`
+once her address is on file) with the same words on screen. O1 puts her address on file in
+the Orvek runs, so those runs were offered the second id, and the first went to 4/6 (67
+percent) on fewer offers. They are one answer now, the on-file cost under `when`, so the
+variety count reads 4/10 (40 percent), as a player would count it.
+
+`p_host` became identical between Lena and Mark because both now give the same answer in
+Orvek (O6 is the outline for that row).
+
+Customs, outside this bead's rows: Orvek on a hosts or records day now deals the host call
+(`c_host`), because her address is on file there. It was not dealt on the base runs at all.
+It is answered "call" in both runs that offered a choice (2/2), and its follow-up
+`f_host.again` 1/1, so customs shows two cards that never change (one on the base) and those
+two shares over 60 percent on samples of one or two.

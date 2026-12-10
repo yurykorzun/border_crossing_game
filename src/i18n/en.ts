@@ -818,8 +818,8 @@ export const en: Record<string, string> = {
   // Orvek is a restricted town (north.sponsor): with nobody to sponsor you, she phones its permit office.
   'enc.p_host.undecided.event': 'Permit office call',
   'enc.p_host.undecided.destination.north.reaction': '"Orvek is restricted. Nobody sponsors you?" The clerk phones the town\'s permit office.',
-  'enc.p_host.undecidedOnFile.label': '"I haven\'t decided yet."',
-  'enc.p_host.undecidedOnFile.reaction': '"Your mother\'s address is on file, and you haven\'t decided?"',
+  'enc.p_host.undecided.onFile.label': '"I haven\'t decided yet."',
+  'enc.p_host.undecided.onFile.reaction': '"Your mother\'s address is on file, and you haven\'t decided?"',
 
   'enc.i_family.q': '"Do you have any other relatives here?"',
   'enc.i_family.evidence.label': 'Show {cardThe}',
