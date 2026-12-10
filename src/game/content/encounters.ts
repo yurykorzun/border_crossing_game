@@ -206,7 +206,10 @@ export const ENCOUNTERS: Encounter[] = [
         ],
       },
       { id: 'family', kind: 'verify', effects: [{ claim: 'familyVisit' }, { time: -1 }] },
-      { id: 'shortTrip', kind: 'say', effects: [{ claim: 'shortTrip' }] },
+      // Orvek is a restricted town (north.sponsor): a trip there with no reason goes in the
+      // town log before she stamps it, an hour (docs/content/outlines-passport.md, O1).
+      // The entry form names the town, so the clerk knows where you go without asking.
+      { id: 'shortTrip', kind: 'say', worded: { when: { destination: 'north' }, key: 'north' }, effects: [{ claim: 'shortTrip' }, { time: -1, when: { destination: 'north' } }] },
     ],
   },
   {
@@ -270,10 +273,12 @@ export const ENCOUNTERS: Encounter[] = [
     id: 'p_stay', checkpoint: 'passport', kind: 'background', priority: 1, topic: 'stay',
     // A reason for the trip is on the form with no date out. A return ticket or
     // the hotel booking closes it: both have a date out on them, so a booking
-    // shown for where you stay has already answered how long.
+    // shown for where you stay has already answered how long. So has your mother's letter on
+    // the way to Orvek: a sponsor's invitation to a restricted town names the dates of the
+    // visit (north.sponsor, docs/content/outlines-passport.md O2).
     issue: {
       any: [{ claims: ['familyVisit'] }, { claims: ['shortTrip'] }, { claims: ['stayingWithFamily'] }, { claims: ['hotelStay'] }],
-      not: { any: [{ used: ['returnTicket'] }, { used: ['hotel'] }] },
+      not: { any: [{ used: ['returnTicket'] }, { used: ['hotel'] }, { destination: 'north', used: ['motherLetter'] }] },
     },
     approaches: [
       { id: 'evidence', kind: 'evidence', topic: 'stay', effects: [] },
@@ -305,8 +310,10 @@ export const ENCOUNTERS: Encounter[] = [
       // Honest, and the second passport goes on file: that entry is the reason for the scrutiny.
       { id: 'both', kind: 'say', reacts: 'suspicion', effects: [{ fact: 'secondPassport' }, { scrutiny: 1, reason: 'secondPassport' }] },
       // With who you are already confirmed at this desk (the deed shown for where you stay), she
-      // only notes the second passport: no records scan, so nothing new comes up.
-      { id: 'handOver', kind: 'verify', effects: [{ time: -1 }, { time: -1, when: { bulletin: 'records' } }], check: 'recordsCheck', ifVerified: [{ time: -1 }] },
+      // only notes the second passport and hands both back: no records scan and no wait, which is
+      // what the records bulletin promises a paper that proves who you are (O3 in
+      // docs/content/outlines-passport.md). Before bzo.2 it still cost an hour, so "both" won every run.
+      { id: 'handOver', kind: 'verify', effects: [{ time: -1 }, { time: -1, when: { bulletin: 'records' } }], check: 'recordsCheck', ifVerified: [] },
     ],
   },
   {

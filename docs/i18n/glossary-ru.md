@@ -58,6 +58,7 @@ A var that holds an id (`{contact}`, `{desk}` and the others in `src/i18n/index.
 | Officer (interview, he) | Офицер | officer.interview | |
 | Supervisor (she) | Начальница смены | officer.inspection | |
 | Secondary inspection | Дополнительный досмотр | | вторичный досмотр |
+| town log (Orvek) | Журнал закрытого города | enc.p_purpose.shortTrip.event | журнал посетителей |
 | Today's bulletin | Сводка на сегодня | ui.bulletin | |
 | Father's medicine | Лекарства для отца | ui.medicine | |
 | cool bag | сумка-холодильник | | |

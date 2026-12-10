@@ -592,6 +592,11 @@ export const ru: Record<string, string> = {
   'enc.p_purpose.family.reaction': 'Она пробивает вашу семью по реестру.',
   'enc.p_purpose.shortTrip.label': '«Просто так, ненадолго».',
   'enc.p_purpose.shortTrip.reaction': 'Она ничего не штампует. Просто кивает.',
+  'enc.p_purpose.shortTrip.event': 'Журнал закрытого города',
+  'enc.p_purpose.shortTrip.north.label': '«Просто так, ненадолго».',
+  'enc.p_purpose.shortTrip.north.event': 'Журнал закрытого города',
+  'enc.p_purpose.shortTrip.north.reaction': '«Орвек — закрытый город. Поездку без причины вносим в журнал закрытого города». Она ждёт, пока запись проверят.',
+  'enc.p_purpose.evidence.destination.north.motherLetter.reaction': 'Она дважды перечитывает приглашение и вбивает даты визита, которые в нём указаны.',
 
   'enc.p_photo.q': '«Этому фото восемь лет. Это вы?»',
   'enc.p_photo.scan.label': 'Предложить скан лица',

@@ -58,5 +58,9 @@ slot can always choose. Follow-ups have no target: a check's result decides them
 
 - Passport has no consequence card in Arrival or The funeral, because it is the first
   desk and nothing has been said yet except the purpose. A card on what the purpose
-  answer itself claimed would fill it.
+  answer itself claimed would fill it. bzo.2 outlined one (O5 in
+  `docs/content/outlines-passport.md`) and left it out, because a consequence card takes
+  the slot from every background card and the short trip is still claimed in most runs.
+  Its passport variety fixes (O1 to O3) are regional and state variants of existing
+  cards, so no count above changed.
 - Customs and the interview have one background card each (`c_phone`, `i_brother`).

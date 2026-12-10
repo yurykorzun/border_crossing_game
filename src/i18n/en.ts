@@ -663,6 +663,13 @@ export const en: Record<string, string> = {
   'enc.p_purpose.family.reaction': 'She runs your family through the register.',
   'enc.p_purpose.shortTrip.label': '"No reason, a short trip."',
   'enc.p_purpose.shortTrip.reaction': 'She stamps nothing. She just nods.',
+  // On the way to Orvek (north.sponsor): a visit to a restricted town with no reason goes in the town log (bzo.2 O1).
+  'enc.p_purpose.shortTrip.event': 'Town log',
+  'enc.p_purpose.shortTrip.north.label': '"No reason, a short trip."',
+  'enc.p_purpose.shortTrip.north.event': 'Town log',
+  'enc.p_purpose.shortTrip.north.reaction': '"Orvek is restricted. A trip there with no reason goes in the town log." She waits for it to clear.',
+  // Her invitation to Orvek names the dates of the visit, so nobody asks how long you stay (bzo.2 O2).
+  'enc.p_purpose.evidence.destination.north.motherLetter.reaction': 'She reads the invitation twice and types in the dates it gives for your visit.',
 
   'enc.p_photo.q': '"This photo is eight years old. Is this you?"',
   'enc.p_photo.scan.label': 'Offer a face scan',

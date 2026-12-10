@@ -243,7 +243,10 @@ describe('the walker itself', () => {
   it('flags a packed document nobody shows and a regional line nobody reaches, only for the destinations walked', () => {
     const north = walkSetups('arrival').filter((x) => x.destination === 'north' && x.loadout.includes('deviceDeclaration')).slice(0, 1);
     const shown = new Set(north[0].loadout);
-    const regional = new Set(['enc.p_host.undecided.destination.north.reaction', 'enc.p_host.evidence.destination.north.motherLetter.reaction', 'enc.c_phone.unlock.destination.north.reaction']);
+    const regional = new Set([
+      'enc.p_host.undecided.destination.north.reaction', 'enc.p_host.evidence.destination.north.motherLetter.reaction',
+      'enc.p_purpose.evidence.destination.north.motherLetter.reaction', 'enc.c_phone.unlock.destination.north.reaction',
+    ]);
     expect(coverageProblems({ shown, regional }, north)).toEqual([]);
     const unshown = new Set([...shown].filter((id) => id !== 'deviceDeclaration'));
     expect(coverageProblems({ shown: unshown, regional }, north)).toEqual(['deviceDeclaration is packed but never shown']);

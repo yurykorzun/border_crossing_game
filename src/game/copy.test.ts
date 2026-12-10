@@ -134,6 +134,8 @@ describe('a time cost names what the hours are spent on', () => {
   // The hours each answer cost before its event was named, so naming it moved no balance.
   const HOURS_BEFORE: Record<string, { always: number; most: number }> = {
     'enc.p_purpose.family': { always: 1, most: 1 },
+    // A short trip to Orvek goes in the town log, an hour (north.sponsor, bzo.2 O1).
+    'enc.p_purpose.shortTrip': { always: 0, most: 1 },
     'enc.p_photo.scan': { always: 1, most: 2 },
     'enc.p_photo.questions': { always: 2, most: 3 },
     'enc.p_secondPassport.handOver': { always: 1, most: 2 },
